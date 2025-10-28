@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Фильмы - CINEMATICA TRIO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+    <link href="/css/music-player.css" rel="stylesheet">
+    <script src="/js/sounds.js"></script>
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-film me-2"></i>CINEMATICA TRIO
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Главная</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/movies">Фильмы</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <div th:if="${#authentication.isAuthenticated()}">
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user me-1"></i>
+                                <span th:text="${#authentication.name}">Пользователь</span>
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="/profile">Профиль</a></li>
+                                <li><a class="dropdown-item" href="/booking/history">Мои билеты</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="/logout">Выйти</a></li>
+                            </ul>
+                        </li>
+                    </div>
+                    <div th:unless="${#authentication.isAuthenticated()}">
+                        <li class="nav-item">
+                            <a class="nav-link" href="/auth/login">Войти</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/auth/register">Регистрация</a>
+                        </li>
+                    </div>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Каталог фильмов -->
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-12">
+                <h2 class="mb-4">
+                    <i class="fas fa-film me-2"></i>Каталог фильмов
+                </h2>
+
+                <!-- Фильтры -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form method="get" action="/movies" class="row g-3">
+                            <div class="col-md-4">
+                                <label for="genre" class="form-label">Жанр</label>
+                                <select class="form-select" id="genre" name="genre">
+                                    <option value="">Все жанры</option>
+                                    <option value="Фантастика" th:selected="${selectedGenre == 'Фантастика'}">Фантастика</option>
+                                    <option value="Боевик" th:selected="${selectedGenre == 'Боевик'}">Боевик</option>
+                                    <option value="Драма" th:selected="${selectedGenre == 'Драма'}">Драма</option>
+                                    <option value="Комедия" th:selected="${selectedGenre == 'Комедия'}">Комедия</option>
+                                    <option value="Ужасы" th:selected="${selectedGenre == 'Ужасы'}">Ужасы</option>
+                                    <option value="Супергерой" th:selected="${selectedGenre == 'Супергерой'}">Супергерой</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="status" class="form-label">Статус</label>
+                                <select class="form-select" id="status" name="status">
+                                    <option value="">Все статусы</option>
+                                    <option value="NOW_SHOWING" th:selected="${selectedStatus == 'NOW_SHOWING'}">В прокате</option>
+                                    <option value="COMING_SOON" th:selected="${selectedStatus == 'COMING_SOON'}">Скоро в прокате</option>
+                                    <option value="ENDED" th:selected="${selectedStatus == 'ENDED'}">Завершен</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary me-2">
+                                    <i class="fas fa-filter me-1"></i>Фильтровать
+                                </button>
+                                <a href="/movies" class="btn btn-outline-secondary">
+                                    <i class="fas fa-times me-1"></i>Сбросить
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Поиск -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form method="get" action="/movies/search" class="row g-3">
+                            <div class="col-md-10">
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-search"></i>
+                                    </span>
+                                    <input type="text" class="form-control" name="query" 
+                                           placeholder="Поиск фильмов по названию...">
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fas fa-search me-1"></i>Найти
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Список фильмов -->
+                <div class="row" th:if="${movies != null and !movies.empty}">
+                    <div class="col-lg-4 col-md-6 mb-4" th:each="movie : ${movies}">
+                        <div class="card movie-card h-100">
+                            <img th:src="${movie.posterUrl != null ? movie.posterUrl : '/images/default-poster.jpg'}" 
+                                 class="card-img-top" th:alt="${movie.title}" style="height: 400px; object-fit: cover;">
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title" th:text="${movie.title}">Название фильма</h5>
+                                <p class="card-text text-muted">
+                                    <i class="fas fa-tag me-1"></i>
+                                    <span th:text="${movie.genre}">Жанр</span>
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-clock me-1"></i>
+                                    <span th:text="${movie.duration + ' мин'}">Длительность</span>
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-user me-1"></i>
+                                    <span th:text="${movie.director}">Режиссер</span>
+                                </p>
+                                <p class="card-text flex-grow-1" th:text="${#strings.abbreviate(movie.description, 120)}">Описание</p>
+                                <div class="mt-auto">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <span th:class="'badge fs-6 ' + (${movie.status.name()} == 'NOW_SHOWING' ? 'bg-success' : 'bg-warning')" 
+                                              th:text="${movie.status.name() == 'NOW_SHOWING' ? 'В прокате' : 'Скоро'}">Статус</span>
+                                        <span class="text-success fw-bold fs-5" th:text="${movie.ticketPrice} + ' сом'">Цена</span>
+                                    </div>
+                                    <a th:href="@{/movies/{id}(id=${movie.id})}" class="btn btn-primary w-100">
+                                        <i class="fas fa-info-circle me-1"></i>Подробнее
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Моковые данные фильмов -->
+                <div class="row" th:if="${movies == null or movies.empty}">
+                    <!-- Фильм 1 -->
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="card movie-card h-100">
+                            <img src="https://m.media-amazon.com/images/M/MV5BZjdkOTU3MDktN2IxOS00OGEyLWFmMjktY2FiMmZkNWIyODZiXkEyXkFqcGdeQXVyMTMxODk2OTU@._V1_.jpg" 
+                                 class="card-img-top" alt="Интерстеллар" style="height: 400px; object-fit: cover;">
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title">Интерстеллар</h5>
+                                <p class="card-text text-muted">
+                                    <i class="fas fa-tag me-1"></i>
+                                    Фантастика
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-clock me-1"></i>
+                                    169 мин
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-user me-1"></i>
+                                    Кристофер Нолан
+                                </p>
+                                <p class="card-text flex-grow-1">Когда засуха, пыльные бури и вымирание угрожают человечеству, таинственный портал в космосе открывает путь к путешествию за пределы нашей галактики.</p>
+                                <div class="mt-auto">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <span class="badge fs-6 bg-success">В прокате</span>
+                                        <span class="text-success fw-bold fs-5">сом500</span>
+                                    </div>
+                                    <a href="/movies/1" class="btn btn-primary w-100">
+                                        <i class="fas fa-info-circle me-1"></i>Подробнее
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Фильм 2 -->
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="card movie-card h-100">
+                            <img src="https://m.media-amazon.com/images/M/MV5BN2FjNmEyNWMtYzM0ZS00NjIyLTg5YzYtYThlMGVjNzE1OGViXkEyXkFqcGdeQXVyMTkxNjUyNQ@@._V1_.jpg" 
+                                 class="card-img-top" alt="Дюна" style="height: 400px; object-fit: cover;">
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title">Дюна</h5>
+                                <p class="card-text text-muted">
+                                    <i class="fas fa-tag me-1"></i>
+                                    Фантастика
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-clock me-1"></i>
+                                    155 мин
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-user me-1"></i>
+                                    Дени Вильнёв
+                                </p>
+                                <p class="card-text flex-grow-1">Пол Атрейдес, талантливый и многообещающий молодой человек, рожденный с великой судьбой, которую он не может понять.</p>
+                                <div class="mt-auto">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <span class="badge fs-6 bg-success">В прокате</span>
+                                        <span class="text-success fw-bold fs-5">сом600</span>
+                                    </div>
+                                    <a href="/movies/2" class="btn btn-primary w-100">
+                                        <i class="fas fa-info-circle me-1"></i>Подробнее
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Фильм 3 -->
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="card movie-card h-100">
+                            <img src="https://m.media-amazon.com/images/M/MV5BMmIwZDMyYWUtNTU0ZS00ODJhLTg2ZmEtMTk5ZmYzODcxODYxXkEyXkFqcGdeQXVyMTEyMjM2NDc2._V1_.jpg" 
+                                 class="card-img-top" alt="Топ Ган: Мэверик" style="height: 400px; object-fit: cover;">
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title">Топ Ган: Мэверик</h5>
+                                <p class="card-text text-muted">
+                                    <i class="fas fa-tag me-1"></i>
+                                    Боевик
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-clock me-1"></i>
+                                    131 мин
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-user me-1"></i>
+                                    Джозеф Косински
+                                </p>
+                                <p class="card-text flex-grow-1">После более чем тридцати лет службы в качестве одного из лучших пилотов ВМС, Пит 'Мэверик' Митчелл находится там, где он принадлежит.</p>
+                                <div class="mt-auto">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <span class="badge fs-6 bg-warning">Скоро</span>
+                                        <span class="text-success fw-bold fs-5">сом550</span>
+                                    </div>
+                                    <a href="/movies/3" class="btn btn-primary w-100">
+                                        <i class="fas fa-info-circle me-1"></i>Подробнее
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Фильм 4 -->
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="card movie-card h-100">
+                            <img src="https://m.media-amazon.com/images/M/MV5BZWMyYzFjYTYtNTRjYi00OGExLWE2YzgtOGRmYjAxZTU3NzBiXkEyXkFqcGdeQXVyODE5NzE3OTE@._V1_.jpg" 
+                                 class="card-img-top" alt="Спайдер-мен: Нет пути домой" style="height: 400px; object-fit: cover;">
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title">Спайдер-мен: Нет пути домой</h5>
+                                <p class="card-text text-muted">
+                                    <i class="fas fa-tag me-1"></i>
+                                    Супергерой
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-clock me-1"></i>
+                                    148 мин
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-user me-1"></i>
+                                    Джон Уоттс
+                                </p>
+                                <p class="card-text flex-grow-1">Питер Паркер просит доктора Стрэнджа помочь сделать так, чтобы мир забыл, что он Спайдер-мен.</p>
+                                <div class="mt-auto">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <span class="badge fs-6 bg-success">В прокате</span>
+                                        <span class="text-success fw-bold fs-5">сом650</span>
+                                    </div>
+                                    <a href="/movies/4" class="btn btn-primary w-100">
+                                        <i class="fas fa-info-circle me-1"></i>Подробнее
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Фильм 5 -->
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="card movie-card h-100">
+                            <img src="https://m.media-amazon.com/images/M/MV5BYjhiNjBlODctY2ZiOC00YjVlLWFlNzAtNTVhNzM1YjI1NzMxXkEyXkFqcGdeQXVyMjQxNTE1MDA@._V1_.jpg" 
+                                 class="card-img-top" alt="Аватар: Путь воды" style="height: 400px; object-fit: cover;">
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title">Аватар: Путь воды</h5>
+                                <p class="card-text text-muted">
+                                    <i class="fas fa-tag me-1"></i>
+                                    Фантастика
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-clock me-1"></i>
+                                    192 мин
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-user me-1"></i>
+                                    Джеймс Кэмерон
+                                </p>
+                                <p class="card-text flex-grow-1">Джейк Салли живет со своей семьей на планете Пандора. Когда знакомая угроза возвращается, чтобы завершить то, что было начато ранее.</p>
+                                <div class="mt-auto">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <span class="badge fs-6 bg-warning">Скоро</span>
+                                        <span class="text-success fw-bold fs-5">сом700</span>
+                                    </div>
+                                    <a href="/movies/5" class="btn btn-primary w-100">
+                                        <i class="fas fa-info-circle me-1"></i>Подробнее
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Фильм 6 -->
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="card movie-card h-100">
+                            <img src="https://m.media-amazon.com/images/M/MV5BM2MyNTAwZGEtNTAxNC00ODVjLTgzZjUtYmU0YjAzNmQyZDEwXkEyXkFqcGdeQXVyNDc2NTg3MjA@._V1_.jpg" 
+                                 class="card-img-top" alt="Бэтмен" style="height: 400px; object-fit: cover;">
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title">Бэтмен</h5>
+                                <p class="card-text text-muted">
+                                    <i class="fas fa-tag me-1"></i>
+                                    Супергерой
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-clock me-1"></i>
+                                    176 мин
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-user me-1"></i>
+                                    Мэтт Ривз
+                                </p>
+                                <p class="card-text flex-grow-1">Когда в Готэме начинается волна убийств, Бэтмен должен расследовать скрытую коррупцию и связаться с самим собой.</p>
+                                <div class="mt-auto">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <span class="badge fs-6 bg-success">В прокате</span>
+                                        <span class="text-success fw-bold fs-5">сом580</span>
+                                    </div>
+                                    <a href="/movies/6" class="btn btn-primary w-100">
+                                        <i class="fas fa-info-circle me-1"></i>Подробнее
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Пагинация -->
+                <div class="text-center mt-5 mb-5" th:if="${totalPages > 1}">
+                    <nav>
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item" th:classappend="${currentPage == 1} ? 'disabled'">
+                                <a class="page-link" th:href="@{/movies(page=${currentPage - 1}, genre=${selectedGenre}, status=${selectedStatus})}">
+                                    <i class="fas fa-chevron-left"></i> Назад
+                                </a>
+                            </li>
+                            <li class="page-item" th:each="i : ${#numbers.sequence(1, totalPages)}" 
+                                th:classappend="${i == currentPage} ? 'active'">
+                                <a class="page-link" th:href="@{/movies(page=${i}, genre=${selectedGenre}, status=${selectedStatus})}" th:text="${i}">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${currentPage == totalPages} ? 'disabled'">
+                                <a class="page-link" th:href="@{/movies(page=${currentPage + 1}, genre=${selectedGenre}, status=${selectedStatus})}">
+                                    Вперед <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Футер -->
+    <footer class="bg-dark text-light py-4 mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-film me-2"></i>CINEMATICA TRIO</h5>
+                    <p>Ваш премиальный домашний кинотеатр для незабываемых впечатлений</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p>&copy; 2025 CINEMATICA TRIO. Все права защищены.</p>
+                    <div class="social-links">
+                        <a href="#" class="text-light me-3"><i class="fab fa-facebook"></i></a>
+                        <a href="#" class="text-light me-3"><i class="fab fa-twitter"></i></a>
+                        <a href="https://www.instagram.com/isamidinovas_?igsh=MWlzb3ljY3d5NTd0eA%3D%3D" class="text-light me-3"><i class="fab fa-instagram"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Плеер фоновой музыки -->
+    <div class="music-player" id="musicPlayer">
+        <button class="music-toggle music-control-btn" id="prevBtn" title="Предыдущий трек">
+            <i class="fas fa-step-backward"></i>
+        </button>
+        <button class="music-toggle" id="musicToggle" title="Play/Pause">
+            <i class="fas fa-play"></i>
+        </button>
+        <button class="music-toggle music-control-btn" id="nextBtn" title="Следующий трек">
+            <i class="fas fa-step-forward"></i>
+        </button>
+        <div class="music-info">
+            <p class="music-title">🎵 Атмосферная музыка</p>
+            <p class="music-subtitle" id="trackInfo">Трек 1 из 5</p>
+        </div>
+        <div class="music-controls">
+            <div class="volume-control">
+                <i class="fas fa-volume-down volume-icon"></i>
+                <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="20">
+                <i class="fas fa-volume-up volume-icon"></i>
+            </div>
+            <button class="minimize-btn" id="minimizeBtn">
+                <i class="fas fa-minus"></i>
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Инициализация плеера музыки
+            const musicPlayer = document.getElementById('musicPlayer');
+            const musicToggle = document.getElementById('musicToggle');
+            const volumeSlider = document.getElementById('volumeSlider');
+            const minimizeBtn = document.getElementById('minimizeBtn');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const trackInfo = document.getElementById('trackInfo');
+            
+            // Функция обновления информации о треке
+            function updateTrackInfo() {
+                if (window.soundManager) {
+                    const current = window.soundManager.currentTrackIndex + 1;
+                    const total = window.soundManager.musicTracks.length;
+                    trackInfo.textContent = `Трек ${current} из ${total}`;
+                }
+            }
+            
+            // Обновляем иконку при загрузке
+            if (window.soundManager && window.soundManager.isMusicPlaying()) {
+                musicToggle.querySelector('i').className = 'fas fa-pause';
+                musicToggle.classList.add('playing');
+            }
+            
+            // Переключение музыки
+            musicToggle.addEventListener('click', function() {
+                if (window.soundManager) {
+                    const isPlaying = window.soundManager.toggleMusic();
+                    const icon = this.querySelector('i');
+                    if (isPlaying) {
+                        icon.className = 'fas fa-pause';
+                        this.classList.add('playing');
+                    } else {
+                        icon.className = 'fas fa-play';
+                        this.classList.remove('playing');
+                    }
+                }
+            });
+            
+            // Предыдущий трек
+            prevBtn.addEventListener('click', function() {
+                if (window.soundManager) {
+                    window.soundManager.previousTrack();
+                    updateTrackInfo();
+                }
+            });
+            
+            // Следующий трек
+            nextBtn.addEventListener('click', function() {
+                if (window.soundManager) {
+                    window.soundManager.nextTrack();
+                    updateTrackInfo();
+                }
+            });
+            
+            // Регулятор громкости
+            volumeSlider.addEventListener('input', function() {
+                const volume = this.value / 100;
+                if (window.soundManager) {
+                    window.soundManager.setMusicVolume(volume);
+                }
+            });
+            
+            // Минимизация плеера
+            let minimized = false;
+            minimizeBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                minimized = !minimized;
+                musicPlayer.classList.toggle('minimized', minimized);
+                this.querySelector('i').className = minimized ? 'fas fa-plus' : 'fas fa-minus';
+            });
+            
+            // Разворачивание по клику на минимизированный плеер
+            musicPlayer.addEventListener('click', function() {
+                if (minimized) {
+                    minimized = false;
+                    this.classList.remove('minimized');
+                    minimizeBtn.querySelector('i').className = 'fas fa-minus';
+                }
+            });
+            
+            // Обновляем текущий трек
+            updateTrackInfo();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <title>Мои билеты - CINEMATICA TRIO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-film me-2"></i>CINEMATICA TRIO
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Главная</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/movies">Фильмы</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user me-1"></i>
+                            <span th:text="${#authentication.name}">Пользователь</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/profile">Профиль</a></li>
+                            <li><a class="dropdown-item active" href="/booking/history">Мои билеты</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="/logout">Выйти</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- История бронирований и билетов -->
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-12">
+                <h2 class="mb-4">
+                    <i class="fas fa-ticket-alt me-2"></i>Мои билеты и бронирования
+                </h2>
+
+                <!-- Уведомления -->
+                <div th:if="${param.success}" class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Бронь успешно создана!
+                </div>
+
+                <div th:if="${param.purchase}" class="alert alert-success">
+                    <i class="fas fa-shopping-cart me-2"></i>
+                    Билет успешно куплен!
+                </div>
+
+                <div th:if="${param.cancel}" class="alert alert-info">
+                    <i class="fas fa-times-circle me-2"></i>
+                    Бронь/билет отменен!
+                </div>
+
+                <div th:if="${param.error}" class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <span th:text="${param.error}">Произошла ошибка</span>
+                </div>
+
+                <!-- Табы -->
+                <ul class="nav nav-tabs" id="bookingTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="tickets-tab" data-bs-toggle="tab" 
+                                data-bs-target="#tickets" type="button" role="tab">
+                            <i class="fas fa-ticket-alt me-2"></i>Купленные билеты
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="bookings-tab" data-bs-toggle="tab" 
+                                data-bs-target="#bookings" type="button" role="tab">
+                            <i class="fas fa-bookmark me-2"></i>Активные брони
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="bookingTabsContent">
+                    <!-- Купленные билеты -->
+                    <div class="tab-pane fade show active" id="tickets" role="tabpanel">
+                        <div class="card mt-3">
+                            <div class="card-body">
+                                <div th:if="${tickets != null and !tickets.empty}">
+                                    <div class="row" th:each="ticket : ${tickets}">
+                                        <div class="col-12 mb-3">
+                                            <div class="card border-left-primary">
+                                                <div class="card-body">
+                                                    <div class="row align-items-center">
+                                                        <div class="col-md-8">
+                                                            <h5 class="card-title mb-1" th:text="${ticket.showtime.movie.title}">Название фильма</h5>
+                                                            <p class="text-muted mb-2">
+                                                                <i class="fas fa-calendar me-1"></i>
+                                                                <span th:text="${#temporals.format(ticket.showtime.startTime, 'dd.MM.yyyy HH:mm')}">Дата и время</span>
+                                                            </p>
+                                                            <p class="text-muted mb-2">
+                                                                <i class="fas fa-map-marker-alt me-1"></i>
+                                                                Зал <span th:text="${ticket.showtime.hallNumber}">1</span>, 
+                                                                Ряд <span th:text="${ticket.rowNumber}">1</span>, 
+                                                                Место <span th:text="${ticket.seatNumber}">1</span>
+                                                            </p>
+                                                            <p class="text-muted mb-0">
+                                                                <i class="fas fa-money-bill-wave me-1"></i>
+                                                                <span class="fw-bold text-success" th:text="${ticket.price} + ' сом'">Цена</span>
+                                                            </p>
+                                                        </div>
+                                                        <div class="col-md-4 text-md-end">
+                                                            <span th:class="'badge fs-6 ' + (${ticket.status.name()} == 'ACTIVE' ? 'bg-success' : 'bg-secondary')" 
+                                                                  th:text="${ticket.status.name()}">Статус</span>
+                                                            <div class="mt-2">
+                                                                <button th:if="${ticket.status.name()} == 'ACTIVE'" 
+                                                                        th:onclick="'cancelTicket(' + ${ticket.id} + ')'" 
+                                                                        class="btn btn-outline-danger btn-sm">
+                                                                    <i class="fas fa-times me-1"></i>Отменить
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div th:if="${tickets == null or tickets.empty}" class="text-center py-5">
+                                    <i class="fas fa-ticket-alt fa-3x text-muted mb-3"></i>
+                                    <h5 class="text-muted">У вас пока нет купленных билетов</h5>
+                                    <p class="text-muted">Перейдите в каталог фильмов, чтобы купить билеты</p>
+                                    <a href="/movies" class="btn btn-primary">
+                                        <i class="fas fa-film me-2"></i>Смотреть фильмы
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Активные брони -->
+                    <div class="tab-pane fade" id="bookings" role="tabpanel">
+                        <div class="card mt-3">
+                            <div class="card-body">
+                                <div th:if="${bookings != null and !bookings.empty}">
+                                    <div class="row" th:each="booking : ${bookings}">
+                                        <div class="col-12 mb-3">
+                                            <div class="card border-left-warning">
+                                                <div class="card-body">
+                                                    <div class="row align-items-center">
+                                                        <div class="col-md-8">
+                                                            <h5 class="card-title mb-1" th:text="${booking.showtime.movie.title}">Название фильма</h5>
+                                                            <p class="text-muted mb-2">
+                                                                <i class="fas fa-calendar me-1"></i>
+                                                                <span th:text="${#temporals.format(booking.showtime.startTime, 'dd.MM.yyyy HH:mm')}">Дата и время</span>
+                                                            </p>
+                                                            <p class="text-muted mb-2">
+                                                                <i class="fas fa-map-marker-alt me-1"></i>
+                                                                Зал <span th:text="${booking.showtime.hallNumber}">1</span>, 
+                                                                Ряд <span th:text="${booking.rowNumber}">1</span>, 
+                                                                Место <span th:text="${booking.seatNumber}">1</span>
+                                                            </p>
+                                                            <p class="mb-2">
+                                                                <span class="badge bg-warning text-dark" th:if="${booking.status.name() == 'PENDING'}">
+                                                                    <i class="fas fa-clock me-1"></i>Ожидает оплаты
+                                                                </span>
+                                                                <span class="badge bg-success" th:if="${booking.status.name() == 'CONFIRMED'}">
+                                                                    <i class="fas fa-check me-1"></i>Оплачено
+                                                                </span>
+                                                            </p>
+                                                            <p class="text-muted mb-0">
+                                                                <i class="fas fa-clock me-1"></i>
+                                                                Бронь действительна до: 
+                                                                <span th:text="${#temporals.format(booking.expiryDate, 'dd.MM.yyyy HH:mm')}">Время</span>
+                                                            </p>
+                                                        </div>
+                                                        <div class="col-md-4 text-md-end">
+                                                            <span th:class="'badge fs-6 ' + (${booking.status.name()} == 'PENDING' ? 'bg-warning' : 'bg-info')" 
+                                                                  th:text="${booking.status.name()}">Статус</span>
+                                                            <div class="mt-2">
+                                                                <button th:if="${booking.status.name()} == 'PENDING'" 
+                                                                        th:onclick="'purchaseTicket(' + ${booking.id} + ')'" 
+                                                                        class="btn btn-success btn-sm me-2">
+                                                                    <i class="fas fa-shopping-cart me-1"></i>Купить билет
+                                                                </button>
+                                                                <button th:onclick="'cancelBooking(' + ${booking.id} + ')'" 
+                                                                        class="btn btn-outline-danger btn-sm">
+                                                                    <i class="fas fa-times me-1"></i>Отменить
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div th:if="${bookings == null or bookings.empty}" class="text-center py-5">
+                                    <i class="fas fa-bookmark fa-3x text-muted mb-3"></i>
+                                    <h5 class="text-muted">У вас нет активных броней</h5>
+                                    <p class="text-muted">Забронируйте места на интересующие вас сеансы</p>
+                                    <a href="/movies" class="btn btn-primary">
+                                        <i class="fas fa-film me-2"></i>Смотреть фильмы
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Формы для действий -->
+    <form id="purchaseForm" method="post" style="display: none;">
+        <input type="hidden" name="_method" value="post">
+    </form>
+
+    <form id="cancelForm" method="post" style="display: none;">
+        <input type="hidden" name="_method" value="post">
+    </form>
+
+    <!-- Футер -->
+    <footer class="bg-dark text-light py-4 mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-film me-2"></i>Cinetamica</h5>
+                    <p>Ваш домашний кинотеатр для незабываемых впечатлений</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p>&copy; 2024 Cinetamica. Все права защищены.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/main.js"></script>
+    <script>
+        function purchaseTicket(bookingId) {
+            if (confirm('Вы уверены, что хотите купить билет?')) {
+                const form = document.getElementById('purchaseForm');
+                form.action = '/booking/purchase/' + bookingId;
+                form.submit();
+            }
+        }
+
+        function cancelBooking(bookingId) {
+            if (confirm('Вы уверены, что хотите отменить бронь?')) {
+                const form = document.getElementById('cancelForm');
+                form.action = '/booking/cancel/' + bookingId;
+                form.submit();
+            }
+        }
+
+        function cancelTicket(ticketId) {
+            if (confirm('Вы уверены, что хотите отменить билет?')) {
+                const form = document.getElementById('cancelForm');
+                form.action = '/booking/cancel-ticket/' + ticketId;
+                form.submit();
+            }
+        }
+    </script>
+</body>
+</html>
+

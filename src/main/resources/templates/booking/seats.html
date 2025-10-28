@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Выбор мест - CINEMATICA TRIO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+    <script src="/js/sounds.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .cinema-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 2rem;
+        }
+        
+        .screen {
+            background: linear-gradient(180deg, #fff 0%, #ddd 100%);
+            height: 80px;
+            border-radius: 50% 50% 0 0;
+            margin: 0 auto 3rem;
+            width: 90%;
+            position: relative;
+            box-shadow: 0 10px 50px rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #333;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .screen::before {
+            content: '🎬 ЭКРАН';
+            font-size: 1.2rem;
+        }
+        
+        .seats-grid {
+            display: grid;
+            gap: 1rem;
+            perspective: 1000px;
+            transform-style: preserve-3d;
+        }
+        
+        .seat-row {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            animation: slideIn 0.5s ease forwards;
+            opacity: 0;
+        }
+        
+        @keyframes slideIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .row-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 40px;
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.1rem;
+        }
+        
+        .seat {
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            position: relative;
+            border: 2px solid transparent;
+            transform-style: preserve-3d;
+        }
+        
+        .seat::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: 10%;
+            right: 10%;
+            height: 10px;
+            background: inherit;
+            border-radius: 50%;
+            filter: brightness(0.8);
+        }
+        
+        .seat.available {
+            background: linear-gradient(145deg, #4ade80, #22c55e);
+            box-shadow: 0 4px 15px rgba(74, 222, 128, 0.4);
+            border-color: #86efac;
+        }
+        
+        .seat.available:hover {
+            transform: translateY(-8px) scale(1.1);
+            box-shadow: 0 8px 25px rgba(74, 222, 128, 0.6);
+            filter: brightness(1.2);
+        }
+        
+        .seat.selected {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.6);
+            border-color: #a78bfa;
+            transform: translateY(-5px) scale(1.05);
+        }
+        
+        .seat.selected::after {
+            content: '✓';
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .seat.occupied {
+            background: linear-gradient(145deg, #6b7280, #4b5563);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        
+        .seat.vip {
+            background: linear-gradient(145deg, #fbbf24, #f59e0b);
+            box-shadow: 0 4px 15px rgba(251, 191, 36, 0.5);
+            border-color: #fcd34d;
+            width: 55px;
+            height: 55px;
+        }
+        
+        .seat.vip::before {
+            content: '👑';
+            position: absolute;
+            top: -20px;
+            font-size: 1rem;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin: 3rem 0;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .legend-seat {
+            width: 35px;
+            height: 35px;
+            border-radius: 10px;
+        }
+        
+        .summary-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, rgba(26, 26, 46, 0.95) 0%, rgba(22, 33, 62, 0.98) 100%);
+            backdrop-filter: blur(20px);
+            padding: 1.5rem;
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
+            border-top: 2px solid rgba(102, 126, 234, 0.3);
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .summary-panel.active {
+            transform: translateY(0);
+        }
+        
+        .summary-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .selected-seats {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .selected-seat-badge {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: bounceIn 0.3s ease;
+        }
+        
+        @keyframes bounceIn {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .price-tag {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #4ade80;
+            text-shadow: 0 0 20px rgba(74, 222, 128, 0.5);
+        }
+        
+        .btn-book {
+            background: linear-gradient(145deg, #4ade80, #22c55e);
+            border: none;
+            padding: 1rem 3rem;
+            border-radius: 15px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(74, 222, 128, 0.4);
+        }
+        
+        .btn-book:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(74, 222, 128, 0.6);
+        }
+        
+        .btn-book:disabled {
+            background: #6b7280;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .movie-info {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        @media (max-width: 768px) {
+            .seat {
+                width: 35px;
+                height: 35px;
+            }
+            
+            .seat.vip {
+                width: 45px;
+                height: 45px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background: rgba(26, 26, 46, 0.95);">
+        <div class="container">
+            <a class="navbar-brand" th:href="@{/}">
+                <i class="fas fa-film me-2"></i>CINEMATICA TRIO
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/}">Главная</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/movies}">Фильмы</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="cinema-container">
+        <!-- Информация о фильме -->
+        <div class="movie-info text-center">
+            <h2 class="text-white mb-3">
+                <i class="fas fa-film me-2"></i>Начало
+            </h2>
+            <div class="text-white-50">
+                <i class="fas fa-calendar me-2"></i>28.10.2025
+                <span class="mx-3">|</span>
+                <i class="fas fa-clock me-2"></i>14:30
+                <span class="mx-3">|</span>
+                <i class="fas fa-door-open me-2"></i>Зал 1
+            </div>
+        </div>
+
+        <!-- Экран -->
+        <div class="screen"></div>
+
+        <!-- Места -->
+        <div class="seats-grid" id="seatsGrid">
+            <!-- Ряд A (VIP) -->
+            <div class="seat-row" style="animation-delay: 0.1s">
+                <div class="row-label">A</div>
+                <div class="seat vip available" data-row="A" data-seat="1">1</div>
+                <div class="seat vip available" data-row="A" data-seat="2">2</div>
+                <div class="seat vip available" data-row="A" data-seat="3">3</div>
+                <div class="seat vip available" data-row="A" data-seat="4">4</div>
+                <div class="seat vip occupied" data-row="A" data-seat="5">5</div>
+                <div class="seat vip occupied" data-row="A" data-seat="6">6</div>
+                <div class="seat vip available" data-row="A" data-seat="7">7</div>
+                <div class="seat vip available" data-row="A" data-seat="8">8</div>
+                <div class="seat vip available" data-row="A" data-seat="9">9</div>
+                <div class="seat vip available" data-row="A" data-seat="10">10</div>
+            </div>
+
+            <!-- Ряд B (VIP) -->
+            <div class="seat-row" style="animation-delay: 0.2s">
+                <div class="row-label">B</div>
+                <div class="seat vip available" data-row="B" data-seat="1">1</div>
+                <div class="seat vip available" data-row="B" data-seat="2">2</div>
+                <div class="seat vip available" data-row="B" data-seat="3">3</div>
+                <div class="seat vip occupied" data-row="B" data-seat="4">4</div>
+                <div class="seat vip occupied" data-row="B" data-seat="5">5</div>
+                <div class="seat vip available" data-row="B" data-seat="6">6</div>
+                <div class="seat vip available" data-row="B" data-seat="7">7</div>
+                <div class="seat vip available" data-row="B" data-seat="8">8</div>
+                <div class="seat vip available" data-row="B" data-seat="9">9</div>
+                <div class="seat vip available" data-row="B" data-seat="10">10</div>
+            </div>
+
+            <!-- Ряды C-F (обычные) -->
+
+            <div class="seat-row" style="animation-delay: 0.3s">
+                <div class="row-label">C</div>
+                <div class="seat available" data-row="C" data-seat="1">1</div>
+                <div class="seat available" data-row="C" data-seat="2">2</div>
+                <div class="seat available" data-row="C" data-seat="3">3</div>
+                <div class="seat available" data-row="C" data-seat="4">4</div>
+                <div class="seat available" data-row="C" data-seat="5">5</div>
+                <div class="seat available" data-row="C" data-seat="6">6</div>
+                <div class="seat available" data-row="C" data-seat="7">7</div>
+                <div class="seat available" data-row="C" data-seat="8">8</div>
+                <div class="seat available" data-row="C" data-seat="9">9</div>
+                <div class="seat available" data-row="C" data-seat="10">10</div>
+            </div>
+
+            <div class="seat-row" style="animation-delay: 0.4s">
+                <div class="row-label">D</div>
+                <div class="seat available" data-row="D" data-seat="1">1</div>
+                <div class="seat available" data-row="D" data-seat="2">2</div>
+                <div class="seat occupied" data-row="D" data-seat="3">3</div>
+                <div class="seat occupied" data-row="D" data-seat="4">4</div>
+                <div class="seat available" data-row="D" data-seat="5">5</div>
+                <div class="seat available" data-row="D" data-seat="6">6</div>
+                <div class="seat available" data-row="D" data-seat="7">7</div>
+                <div class="seat available" data-row="D" data-seat="8">8</div>
+                <div class="seat available" data-row="D" data-seat="9">9</div>
+                <div class="seat available" data-row="D" data-seat="10">10</div>
+            </div>
+
+            <div class="seat-row" style="animation-delay: 0.5s">
+                <div class="row-label">E</div>
+                <div class="seat available" data-row="E" data-seat="1">1</div>
+                <div class="seat available" data-row="E" data-seat="2">2</div>
+                <div class="seat available" data-row="E" data-seat="3">3</div>
+                <div class="seat available" data-row="E" data-seat="4">4</div>
+                <div class="seat available" data-row="E" data-seat="5">5</div>
+                <div class="seat available" data-row="E" data-seat="6">6</div>
+                <div class="seat available" data-row="E" data-seat="7">7</div>
+                <div class="seat available" data-row="E" data-seat="8">8</div>
+                <div class="seat available" data-row="E" data-seat="9">9</div>
+                <div class="seat available" data-row="E" data-seat="10">10</div>
+            </div>
+
+            <div class="seat-row" style="animation-delay: 0.6s">
+                <div class="row-label">F</div>
+                <div class="seat available" data-row="F" data-seat="1">1</div>
+                <div class="seat available" data-row="F" data-seat="2">2</div>
+                <div class="seat available" data-row="F" data-seat="3">3</div>
+                <div class="seat available" data-row="F" data-seat="4">4</div>
+                <div class="seat available" data-row="F" data-seat="5">5</div>
+                <div class="seat available" data-row="F" data-seat="6">6</div>
+                <div class="seat available" data-row="F" data-seat="7">7</div>
+                <div class="seat available" data-row="F" data-seat="8">8</div>
+                <div class="seat available" data-row="F" data-seat="9">9</div>
+                <div class="seat available" data-row="F" data-seat="10">10</div>
+            </div>
+        </div>
+
+        <!-- Легенда -->
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-seat" style="background: linear-gradient(145deg, #4ade80, #22c55e);"></div>
+                <span class="text-white">Свободно (500 сом)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-seat" style="background: linear-gradient(145deg, #667eea, #764ba2);"></div>
+                <span class="text-white">Выбрано</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-seat" style="background: linear-gradient(145deg, #6b7280, #4b5563); opacity: 0.5;"></div>
+                <span class="text-white">Занято</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-seat" style="background: linear-gradient(145deg, #fbbf24, #f59e0b);"></div>
+                <span class="text-white">VIP (750 сом)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Панель бронирования -->
+    <div class="summary-panel" id="summaryPanel">
+        <div class="summary-content">
+            <div>
+                <div class="text-white-50 mb-2">Выбранные места:</div>
+                <div class="selected-seats" id="selectedSeatsDisplay">
+                    <span class="text-white-50">Выберите места</span>
+                </div>
+            </div>
+            <div class="text-center">
+                <div class="text-white-50 mb-1">Итого:</div>
+                <div class="price-tag" id="totalPrice">0 сом</div>
+            </div>
+            <button class="btn-book" id="bookButton" disabled onclick="processSeats()">
+                <i class="fas fa-check-circle me-2"></i>
+                <span id="buttonText">Забронировать</span>
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const selectedSeats = new Set();
+        const REGULAR_PRICE = 500;
+        const VIP_PRICE = 750;
+        const MODE = /*[[${mode}]]*/ 'purchase'; // 'purchase' или 'booking'
+        
+        // Устанавливаем текст кнопки в зависимости от режима
+        document.addEventListener('DOMContentLoaded', function() {
+            const buttonText = document.getElementById('buttonText');
+            if (MODE === 'purchase') {
+                buttonText.textContent = 'Купить билеты';
+                document.getElementById('bookButton').innerHTML = '<i class="fas fa-shopping-cart me-2"></i><span id="buttonText">Купить билеты</span>';
+            } else {
+                buttonText.textContent = 'Забронировать';
+                document.getElementById('bookButton').innerHTML = '<i class="fas fa-bookmark me-2"></i><span id="buttonText">Забронировать</span>';
+            }
+        });
+        /*]]>*/
+
+        document.querySelectorAll('.seat.available').forEach(seat => {
+            seat.addEventListener('click', function() {
+                const row = this.dataset.row;
+                const seatNum = this.dataset.seat;
+                const seatId = `${row}${seatNum}`;
+                const isVip = this.classList.contains('vip');
+
+                if (this.classList.contains('selected')) {
+                    this.classList.remove('selected');
+                    selectedSeats.delete(seatId);
+                    // Звук при отмене выбора
+                    if (window.soundManager) window.soundManager.playClick();
+                } else {
+                    this.classList.add('selected');
+                    selectedSeats.add(seatId);
+                    // Звук при выборе места
+                    if (window.soundManager) window.soundManager.playClick();
+                }
+
+                updateSummary();
+            });
+        });
+
+        function updateSummary() {
+            const summaryPanel = document.getElementById('summaryPanel');
+            const selectedDisplay = document.getElementById('selectedSeatsDisplay');
+            const totalPriceEl = document.getElementById('totalPrice');
+            const bookButton = document.getElementById('bookButton');
+
+            if (selectedSeats.size > 0) {
+                summaryPanel.classList.add('active');
+                bookButton.disabled = false;
+
+                // Обновляем список выбранных мест
+                selectedDisplay.innerHTML = '';
+                let totalPrice = 0;
+
+                selectedSeats.forEach(seatId => {
+                    const badge = document.createElement('div');
+                    badge.className = 'selected-seat-badge';
+                    
+                    const row = seatId[0];
+                    const isVip = row === 'A' || row === 'B';
+                    const price = isVip ? VIP_PRICE : REGULAR_PRICE;
+                    totalPrice += price;
+
+                    badge.innerHTML = `
+                        ${isVip ? '<i class="fas fa-crown"></i>' : '<i class="fas fa-couch"></i>'}
+                        <span>Ряд ${seatId}</span>
+                        <button onclick="removeSeat('${seatId}')" style="background: none; border: none; color: white; cursor: pointer; margin-left: 0.5rem;">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    selectedDisplay.appendChild(badge);
+                });
+
+                totalPriceEl.textContent = `${totalPrice} сом`;
+            } else {
+                summaryPanel.classList.remove('active');
+                bookButton.disabled = true;
+            }
+        }
+
+        function removeSeat(seatId) {
+            const row = seatId[0];
+            const seatNum = seatId.substring(1);
+            const seatElement = document.querySelector(`[data-row="${row}"][data-seat="${seatNum}"]`);
+            
+            if (seatElement) {
+                seatElement.classList.remove('selected');
+                selectedSeats.delete(seatId);
+                updateSummary();
+            }
+        }
+
+        async function processSeats() {
+            if (selectedSeats.size === 0) return;
+
+            const seatsArray = Array.from(selectedSeats);
+            const bookButton = document.getElementById('bookButton');
+            
+            if (MODE === 'purchase') {
+                // ПОКУПКА - выбрал места и сразу оплата
+                bookButton.disabled = true;
+                bookButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Обработка...';
+                
+                try {
+                    const response = await fetch('/booking/create', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            showtimeId: [[${showtimeId}]],
+                            seats: seatsArray,
+                            mode: 'purchase'
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        // Звук успешной покупки! 💰
+                        if (window.soundManager) window.soundManager.playPurchase();
+                        
+                        // Для покупки - сразу переход на оплату
+                        setTimeout(() => {
+                            if (confirm('✅ Билеты успешно куплены!\n\nМеста: ' + seatsArray.join(', ') + '\n\nПерейти к истории билетов?')) {
+                                window.location.href = result.redirect || '/booking/history?purchase=true';
+                            }
+                        }, 500);
+                    } else {
+                        // Звук ошибки
+                        if (window.soundManager) window.soundManager.playError();
+                        alert('❌ Ошибка: ' + result.message);
+                        bookButton.disabled = false;
+                        bookButton.innerHTML = '<i class="fas fa-shopping-cart me-2"></i>Купить билеты';
+                    }
+                } catch (error) {
+                    // Звук ошибки
+                    if (window.soundManager) window.soundManager.playError();
+                    alert('❌ Ошибка соединения с сервером');
+                    bookButton.disabled = false;
+                    bookButton.innerHTML = '<i class="fas fa-shopping-cart me-2"></i>Купить билеты';
+                }
+            } else {
+                // БРОНИРОВАНИЕ - сохраняет и показывает в профиле
+                bookButton.disabled = true;
+                bookButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Бронирование...';
+                
+                try {
+                    const response = await fetch('/booking/create', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            showtimeId: [[${showtimeId}]],
+                            seats: seatsArray,
+                            mode: 'booking'
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        // Звук успешного бронирования
+                        if (window.soundManager) window.soundManager.playSuccess();
+                        
+                        setTimeout(() => {
+                            alert('✅ ' + result.message + '\n\nМеста: ' + seatsArray.join(', ') + '\n\nПерейдите в профиль для оплаты!');
+                            window.location.href = result.redirect || '/booking/history';
+                        }, 500);
+                    } else {
+                        // Звук ошибки
+                        if (window.soundManager) window.soundManager.playError();
+                        alert('❌ Ошибка: ' + result.message);
+                        bookButton.disabled = false;
+                        bookButton.innerHTML = '<i class="fas fa-bookmark me-2"></i>Забронировать';
+                    }
+                } catch (error) {
+                    // Звук ошибки
+                    if (window.soundManager) window.soundManager.playError();
+                    alert('❌ Ошибка соединения с сервером');
+                    bookButton.disabled = false;
+                    bookButton.innerHTML = '<i class="fas fa-bookmark me-2"></i>Забронировать';
+                }
+            }
+        }
+    </script>
+</body>
+</html>
+

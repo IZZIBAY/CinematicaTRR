@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тарифы подписки - CINEMATICA TRIO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+    <style>
+        .pricing-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4rem 0;
+            margin-bottom: 3rem;
+        }
+        
+        .pricing-card {
+            border: none;
+            border-radius: 20px;
+            padding: 2rem;
+            height: 100%;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .pricing-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 60px rgba(102, 126, 234, 0.4);
+        }
+        
+        .pricing-card.premium {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            border: 3px solid #FFD700;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .pricing-card.premium::before {
+            content: '✨ РЕКОМЕНДУЕМ ✨';
+            position: absolute;
+            top: 20px;
+            right: -35px;
+            background: #FF6B6B;
+            color: white;
+            padding: 5px 50px;
+            transform: rotate(45deg);
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+        
+        .pricing-card.standard {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 2px solid #667eea;
+        }
+        
+        .pricing-card.guest {
+            background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+            border: 2px solid #6c757d;
+        }
+        
+        .price-badge {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+        
+        .feature-list {
+            list-style: none;
+            padding: 0;
+            margin: 2rem 0;
+        }
+        
+        .feature-list li {
+            padding: 0.75rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .feature-list .check {
+            color: #28a745;
+            margin-right: 10px;
+        }
+        
+        .feature-list .times {
+            color: #dc3545;
+            margin-right: 10px;
+        }
+        
+        .btn-subscribe {
+            width: 100%;
+            padding: 1rem;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 15px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-subscribe:hover {
+            transform: scale(1.05);
+        }
+        
+        .current-plan-badge {
+            background: #28a745;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+            display: inline-block;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background: var(--bg-dark);">
+        <div class="container">
+            <a class="navbar-brand" th:href="@{/}">
+                <i class="fas fa-film me-2"></i>CINEMATICA TRIO
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/}">Главная</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/movies}">Фильмы</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" th:href="@{/subscription}">Подписка</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user me-1"></i>
+                            <span sec:authentication="name">Пользователь</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" th:href="@{/profile}"><i class="fas fa-user-circle me-2"></i>Профиль</a></li>
+                            <li><a class="dropdown-item" th:href="@{/subscription}"><i class="fas fa-crown me-2"></i>Подписка</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="post" action="/logout" style="display: inline;">
+                                    <button type="submit" class="dropdown-item" style="border: none; background: none; cursor: pointer; width: 100%; text-align: left;">
+                                        <i class="fas fa-sign-out-alt me-2"></i>Выйти
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="nav-item" sec:authorize="!isAuthenticated()">
+                        <a class="nav-link" th:href="@{/auth/login}">
+                            <i class="fas fa-sign-in-alt me-1"></i>Войти
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Заголовок -->
+    <div class="pricing-header">
+        <div class="container text-center">
+            <h1 class="display-3 fw-bold mb-3">
+                <i class="fas fa-crown me-3"></i>Выберите свой тариф
+            </h1>
+            <p class="lead">Наслаждайтесь просмотром фильмов с максимальным комфортом!</p>
+            
+            <div th:if="${success}" class="alert alert-success mt-4 d-inline-block">
+                <i class="fas fa-check-circle me-2"></i>
+                <span th:text="${success}">Успех!</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Тарифы -->
+    <div class="container mb-5">
+        <div class="row g-4">
+            <!-- ГОСТЬ -->
+            <div class="col-md-4">
+                <div class="pricing-card guest">
+                    <div class="text-center">
+                        <i class="fas fa-user-slash fa-3x mb-3" style="color: white;"></i>
+                        <h3 class="fw-bold text-white">ГОСТЬ</h3>
+                        <div class="price-badge text-white">
+                            БЕСПЛАТНО
+                        </div>
+                        <p class="text-white-50">Без регистрации</p>
+                        
+                        <div th:if="${currentSubscription.name() == 'GUEST'}" class="current-plan-badge">
+                            <i class="fas fa-check me-2"></i>Текущий план
+                        </div>
+                    </div>
+                    
+                    <ul class="feature-list text-white">
+                        <li>
+                            <i class="fas fa-check check"></i>Просмотр каталога фильмов
+                        </li>
+                        <li>
+                            <i class="fas fa-check check"></i>Информация о фильмах
+                        </li>
+                        <li>
+                            <i class="fas fa-times times"></i>Покупка билетов
+                        </li>
+                        <li>
+                            <i class="fas fa-times times"></i>Бронирование мест
+                        </li>
+                        <li>
+                            <i class="fas fa-times times"></i>Профиль пользователя
+                        </li>
+                        <li>
+                            <i class="fas fa-times times"></i>История просмотров
+                        </li>
+                        <li>
+                            <i class="fas fa-times times"></i>Качество HD
+                        </li>
+                        <li>
+                            <i class="fas fa-times times"></i>Без рекламы
+                        </li>
+                    </ul>
+                    
+                    <a th:href="@{/}" class="btn btn-light btn-subscribe">
+                        <i class="fas fa-home me-2"></i>На главную
+                    </a>
+                </div>
+            </div>
+
+            <!-- СТАНДАРТНЫЙ -->
+            <div class="col-md-4">
+                <div class="pricing-card standard">
+                    <div class="text-center">
+                        <i class="fas fa-user fa-3x mb-3" style="color: white;"></i>
+                        <h3 class="fw-bold text-white">СТАНДАРТНЫЙ</h3>
+                        <div class="price-badge text-white">
+                            БЕСПЛАТНО
+                        </div>
+                        <p class="text-white-50">После регистрации</p>
+                        
+                        <div th:if="${currentSubscription.name() == 'STANDARD'}" class="current-plan-badge">
+                            <i class="fas fa-check me-2"></i>Текущий план
+                        </div>
+                    </div>
+                    
+                    <ul class="feature-list text-white">
+                        <li>
+                            <i class="fas fa-check check"></i>Просмотр каталога фильмов
+                        </li>
+                        <li>
+                            <i class="fas fa-check check"></i>Информация о фильмах
+                        </li>
+                        <li>
+                            <i class="fas fa-check check"></i>Покупка билетов
+                        </li>
+                        <li>
+                            <i class="fas fa-check check"></i>Бронирование мест
+                        </li>
+                        <li>
+                            <i class="fas fa-check check"></i>Профиль пользователя
+                        </li>
+                        <li>
+                            <i class="fas fa-check check"></i>История просмотров
+                        </li>
+                        <li>
+                            <i class="fas fa-times times"></i>Качество HD
+                        </li>
+                        <li>
+                            <i class="fas fa-times times"></i>Без рекламы
+                        </li>
+                    </ul>
+                    
+                    <a th:href="@{/auth/register}" class="btn btn-light btn-subscribe" sec:authorize="!isAuthenticated()">
+                        <i class="fas fa-user-plus me-2"></i>Зарегистрироваться
+                    </a>
+                    <button class="btn btn-light btn-subscribe" disabled sec:authorize="isAuthenticated()">
+                        <i class="fas fa-check me-2"></i>Ваш текущий план
+                    </button>
+                </div>
+            </div>
+
+            <!-- PREMIUM -->
+            <div class="col-md-4">
+                <div class="pricing-card premium">
+                    <div class="text-center">
+                        <i class="fas fa-crown fa-3x mb-3" style="color: #2c2c2c;"></i>
+                        <h3 class="fw-bold" style="color: #2c2c2c;">PREMIUM</h3>
+                        <div class="price-badge" style="color: #2c2c2c;">
+                            4990 <small>сом</small>
+                        </div>
+                        <p style="color: #555;">/ 30 дней</p>
+                        
+                        <div th:if="${currentSubscription.name() == 'PREMIUM'}" class="current-plan-badge">
+                            <i class="fas fa-check me-2"></i>Текущий план
+                        </div>
+                    </div>
+                    
+                    <ul class="feature-list" style="color: #2c2c2c;">
+                        <li>
+                            <i class="fas fa-check check"></i>Просмотр каталога фильмов
+                        </li>
+                        <li>
+                            <i class="fas fa-check check"></i>Информация о фильмах
+                        </li>
+                        <li>
+                            <i class="fas fa-check check"></i>Покупка билетов
+                        </li>
+                        <li>
+                            <i class="fas fa-check check"></i>Бронирование мест
+                        </li>
+                        <li>
+                            <i class="fas fa-check check"></i>Профиль пользователя
+                        </li>
+                        <li>
+                            <i class="fas fa-check check"></i>История просмотров
+                        </li>
+                        <li>
+                            <i class="fas fa-check check" style="color: #FFD700;"></i><strong>Качество HD</strong>
+                        </li>
+                        <li>
+                            <i class="fas fa-check check" style="color: #FFD700;"></i><strong>Без рекламы</strong>
+                        </li>
+                        <li>
+                            <i class="fas fa-check check" style="color: #FFD700;"></i><strong>Приоритетная поддержка</strong>
+                        </li>
+                        <li>
+                            <i class="fas fa-check check" style="color: #FFD700;"></i><strong>Ранний доступ к новинкам</strong>
+                        </li>
+                    </ul>
+                    
+                    <form th:action="@{/subscription/upgrade}" method="post" sec:authorize="isAuthenticated()">
+                        <button type="submit" class="btn btn-dark btn-subscribe" 
+                                th:disabled="${currentSubscription.name() == 'PREMIUM'}">
+                            <i class="fas fa-crown me-2"></i>
+                            <span th:if="${currentSubscription.name() != 'PREMIUM'}">Купить Premium</span>
+                            <span th:if="${currentSubscription.name() == 'PREMIUM'}">Уже активен</span>
+                        </button>
+                    </form>
+                    <a th:href="@{/auth/login}" class="btn btn-dark btn-subscribe" sec:authorize="!isAuthenticated()">
+                        <i class="fas fa-sign-in-alt me-2"></i>Войти для покупки
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Футер -->
+    <footer class="text-light py-5" style="background: var(--bg-dark);">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-4">
+                    <h5 class="mb-4 fw-bold">CINEMATICA TRIO</h5>
+                    <p style="color: var(--text-muted);">
+                        Ваш домашний кинотеатр с лучшими фильмами
+                    </p>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <h5 class="mb-4 fw-bold">Контакты</h5>
+                    <div class="mb-3" style="color: var(--text-muted);">
+                        <i class="fas fa-envelope me-3" style="color: var(--primary-color);"></i>
+                        <a href="mailto:toktorovdima90@gmail.com" class="text-decoration-none" style="color: var(--text-muted);">toktorovdima90@gmail.com</a>
+                    </div>
+                    <div class="mb-3" style="color: var(--text-muted);">
+                        <i class="fas fa-phone me-3" style="color: var(--primary-color);"></i>
+                        +996 500 05 03 05
+                    </div>
+                    <div class="mb-3" style="color: var(--text-muted);">
+                        <i class="fas fa-map-marker-alt me-3" style="color: var(--primary-color);"></i>
+                        Кыргызстан, Бишкек
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <h5 class="mb-4 fw-bold">Социальные сети</h5>
+                    <div class="d-flex gap-3">
+                        <a href="#" class="text-decoration-none" style="color: var(--text-muted); font-size: 1.5rem;">
+                            <i class="fab fa-facebook"></i>
+                        </a>
+                        <a href="#" class="text-decoration-none" style="color: var(--text-muted); font-size: 1.5rem;">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="text-decoration-none" style="color: var(--text-muted); font-size: 1.5rem;">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <hr style="border-color: rgba(255, 255, 255, 0.1);">
+            <div class="text-center" style="color: var(--text-muted);">
+                <p class="mb-0">&copy; 2024 CINEMATICA TRIO. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

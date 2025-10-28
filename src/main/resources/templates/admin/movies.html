@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление фильмами - Кинотеатр Cinetamica</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-film me-2"></i>Cinetamica
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Главная</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/movies">Фильмы</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/admin/dashboard">Админ панель</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user me-1"></i>
+                            <span th:text="${#authentication.name}">Администратор</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/profile">Профиль</a></li>
+                            <li><a class="dropdown-item" href="/booking/history">Мои билеты</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="/logout">Выйти</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Управление фильмами -->
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1><i class="fas fa-film me-2"></i>Управление фильмами</h1>
+                    <a href="/admin/movies/add" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i>Добавить фильм
+                    </a>
+                </div>
+
+                <!-- Уведомления -->
+                <div th:if="${param.success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Фильм успешно добавлен!
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Список фильмов -->
+                <div class="card">
+                    <div class="card-body">
+                        <div th:if="${movies != null and !movies.empty}">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Постер</th>
+                                            <th>Название</th>
+                                            <th>Жанр</th>
+                                            <th>Режиссер</th>
+                                            <th>Год</th>
+                                            <th>Статус</th>
+                                            <th>Цена</th>
+                                            <th>Действия</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="movie : ${movies}">
+                                            <td>
+                                                <img th:src="${movie.posterUrl != null ? movie.posterUrl : '/images/default-poster.jpg'}" 
+                                                     th:alt="${movie.title}" 
+                                                     style="width: 60px; height: 80px; object-fit: cover;" 
+                                                     class="rounded">
+                                            </td>
+                                            <td>
+                                                <strong th:text="${movie.title}">Название</strong>
+                                                <br>
+                                                <small class="text-muted" th:text="${movie.duration + ' мин'}">Длительность</small>
+                                            </td>
+                                            <td th:text="${movie.genre}">Жанр</td>
+                                            <td th:text="${movie.director}">Режиссер</td>
+                                            <td th:text="${movie.releaseYear}">Год</td>
+                                            <td>
+                                                <span th:class="'badge ' + (${movie.status.name()} == 'NOW_SHOWING' ? 'bg-success' : 'bg-warning')" 
+                                                      th:text="${movie.status.name() == 'NOW_SHOWING' ? 'В прокате' : 'Скоро'}">Статус</span>
+                                            </td>
+                                            <td th:text="'₽' + ${movie.ticketPrice}">Цена</td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <a th:href="@{/movies/{id}(id=${movie.id})}" class="btn btn-outline-primary" title="Просмотр">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    <a href="#" class="btn btn-outline-warning" title="Редактировать">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                    <a href="#" class="btn btn-outline-danger" title="Удалить" 
+                                                       onclick="return confirm('Вы уверены, что хотите удалить этот фильм?')">
+                                                        <i class="fas fa-trash"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div th:if="${movies == null or movies.empty}">
+                            <div class="text-center py-5">
+                                <i class="fas fa-film fa-5x text-muted mb-4"></i>
+                                <h3>Нет фильмов</h3>
+                                <p class="text-muted mb-4">Добавьте первый фильм в каталог</p>
+                                <a href="/admin/movies/add" class="btn btn-primary">
+                                    <i class="fas fa-plus me-1"></i>Добавить фильм
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Навигация -->
+                <div class="mt-4">
+                    <a href="/admin/dashboard" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Назад к панели
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Футер -->
+    <footer class="bg-dark text-light py-4 mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-film me-2"></i>Cinetamica</h5>
+                    <p>Ваш домашний кинотеатр для незабываемых впечатлений</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p>&copy; 2024 Cinetamica. Все права защищены.</p>
+                    <div class="social-links">
+                        <a href="#" class="text-light me-3"><i class="fab fa-facebook"></i></a>
+                        <a href="#" class="text-light me-3"><i class="fab fa-twitter"></i></a>
+                        <a href="https://www.instagram.com/isamidinovas_?igsh=MWlzb3ljY3d5NTd0eA%3D%3D" class="text-light me-3"><i class="fab fa-instagram"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/main.js"></script>
+</body>
+</html>
+
