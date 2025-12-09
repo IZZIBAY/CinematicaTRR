@@ -112,8 +112,10 @@
                 </ul>
                 <ul class="navbar-nav">
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
-                            <i class="fas fa-user me-1"></i>
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" style="gap: 8px;">
+                            <img th:src="${#authentication.principal.profileImage != null ? (#strings.startsWith(#authentication.principal.profileImage,'http') ? #authentication.principal.profileImage : (#authentication.principal.profileImage.startsWith('/uploads/') ? #authentication.principal.profileImage : '/uploads/' + #authentication.principal.profileImage)) : '/images/avatar2.jpg'}" 
+                                 alt="Аватар" 
+                                 style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.3);">
                             <span th:text="${#authentication.name}">Пользователь</span>
                         </a>
                         <ul class="dropdown-menu">
@@ -152,11 +154,15 @@
                         </h5>
                     </div>
                     <div class="card-body">
-                        <form th:action="@{/profile/edit}" th:object="${user}" method="post" enctype="multipart/form-data">
+                        <div th:if="${error}" class="alert alert-danger" role="alert">
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            <span th:text="${error}">Ошибка!</span>
+                        </div>
+                        <form th:action="@{/profile/edit}" th:object="${user}" method="post" enctype="multipart/form-data" novalidate id="profileForm">
                             <!-- Аватар -->
                             <div class="text-center mb-4">
                                 <div class="avatar-upload">
-                                    <img th:src="${user.profileImage != null ? user.profileImage : '/images/default-avatar.png'}" 
+                                    <img th:src="${user.profileImage != null ? (#strings.startsWith(user.profileImage,'http') ? user.profileImage : (user.profileImage.startsWith('/uploads/') ? user.profileImage : '/uploads/' + user.profileImage)) : '/images/avatar2.jpg'}" 
                                          class="avatar-preview" id="avatarPreview" alt="Аватар">
                                     <div class="avatar-overlay">
                                         <i class="fas fa-camera text-white fa-2x"></i>
@@ -209,21 +215,16 @@
 
                             <div class="row">
                                 <div class="col-md-6 mb-3">
-                                    <label class="form-label">Новый пароль</label>
-                                    <input type="password" class="form-control" name="newPassword" 
-                                           placeholder="Оставьте пустым, если не хотите менять">
+                                    <label class="form-label">Новый пароль <small class="text-muted">(необязательно)</small></label>
+                                    <input type="password" class="form-control" name="newPassword" id="newPasswordInput"
+                                           placeholder="Оставьте пустым, если не хотите менять" autocomplete="new-password">
                                 </div>
                                 <div class="col-md-6 mb-3">
-                                    <label class="form-label">Подтвердите пароль</label>
-                                    <input type="password" class="form-control" name="confirmPassword" 
-                                           placeholder="Подтвердите новый пароль">
+                                    <label class="form-label">Подтвердите пароль <small class="text-muted">(необязательно)</small></label>
+                                    <input type="password" class="form-control" name="confirmPassword" id="confirmPasswordInput"
+                                           placeholder="Подтвердите новый пароль" autocomplete="new-password">
+                                    <div class="invalid-feedback" id="passwordError"></div>
                                 </div>
-                            </div>
-
-                            <div class="mb-3" id="currentPasswordDiv" style="display: none;">
-                                <label class="form-label">Текущий пароль *</label>
-                                <input type="password" class="form-control" name="currentPassword" id="currentPassword"
-                                       placeholder="Введите текущий пароль для подтверждения смены пароля">
                             </div>
 
                             <div class="d-flex justify-content-between">
@@ -261,11 +262,18 @@
         // Предварительный просмотр изображения
         function previewImage(input) {
             if (input.files && input.files[0]) {
+                console.log('Файл выбран:', input.files[0].name, 'Размер:', input.files[0].size, 'байт');
                 const reader = new FileReader();
                 reader.onload = function(e) {
                     document.getElementById('avatarPreview').src = e.target.result;
                 };
                 reader.readAsDataURL(input.files[0]);
+                
+                // Проверяем что файл действительно выбран
+                const form = input.closest('form');
+                const formData = new FormData(form);
+                const fileInForm = formData.get('profileImage');
+                console.log('Файл в FormData:', fileInForm ? fileInForm.name : 'НЕТ');
             }
         }
 
@@ -279,38 +287,204 @@
             document.getElementById('avatarInput').click();
         });
 
-        // Показать поле текущего пароля только если пользователь меняет пароль
-        const newPasswordInput = document.querySelector('input[name="newPassword"]');
-        const confirmPasswordInput = document.querySelector('input[name="confirmPassword"]');
-        const currentPasswordDiv = document.getElementById('currentPasswordDiv');
-        const currentPasswordInput = document.getElementById('currentPassword');
+        // Проверка совпадения паролей
+        const newPasswordInput = document.getElementById('newPasswordInput');
+        const confirmPasswordInput = document.getElementById('confirmPasswordInput');
+        const passwordError = document.getElementById('passwordError');
         
-        function checkPasswordChange() {
-            const hasNewPassword = newPasswordInput.value.trim() !== '' || confirmPasswordInput.value.trim() !== '';
-            if (hasNewPassword) {
-                currentPasswordDiv.style.display = 'block';
-                currentPasswordInput.required = true;
-            } else {
-                currentPasswordDiv.style.display = 'none';
-                currentPasswordInput.required = false;
-                currentPasswordInput.value = '';
-            }
+        // Флаг, отслеживающий, хочет ли пользователь изменить пароль
+        let passwordChangeIntended = false;
+        
+        // Очистка всех ошибок валидации паролей
+        function clearPasswordErrors() {
+            confirmPasswordInput.classList.remove('is-invalid');
+            passwordError.textContent = '';
+            newPasswordInput.setCustomValidity('');
+            confirmPasswordInput.setCustomValidity('');
         }
         
-        newPasswordInput.addEventListener('input', checkPasswordChange);
-        confirmPasswordInput.addEventListener('input', checkPasswordChange);
-        
-        // Проверка совпадения паролей
-        confirmPasswordInput.addEventListener('input', function() {
-            const newPassword = newPasswordInput.value;
-            const confirmPassword = this.value;
+        // Валидация паролей ТОЛЬКО если пользователь начал вводить пароль
+        function validatePasswords() {
+            const newPassword = newPasswordInput.value.trim();
+            const confirmPassword = confirmPasswordInput.value.trim();
             
-            if (newPassword && newPassword !== confirmPassword) {
-                this.setCustomValidity('Пароли не совпадают');
-            } else {
-                this.setCustomValidity('');
+            // ВСЕГДА сначала очищаем ошибки
+            clearPasswordErrors();
+            
+            // Если оба поля пустые - всё ОК (пароль не меняется)
+            if (!newPassword && !confirmPassword) {
+                passwordChangeIntended = false;
+                return true;
             }
+            
+            // Если пользователь начал вводить - активируем валидацию
+            if (newPassword || confirmPassword) {
+                passwordChangeIntended = true;
+            }
+            
+            // Валидация работает ТОЛЬКО если пользователь хочет изменить пароль
+            if (!passwordChangeIntended) {
+                return true;
+            }
+            
+            // Если заполнено только одно поле - ошибка
+            if (newPassword && !confirmPassword) {
+                confirmPasswordInput.classList.add('is-invalid');
+                passwordError.textContent = 'Подтвердите новый пароль';
+                return false;
+            }
+            
+            if (!newPassword && confirmPassword) {
+                confirmPasswordInput.classList.add('is-invalid');
+                passwordError.textContent = 'Введите новый пароль';
+                return false;
+            }
+            
+            // Если заполнены оба поля - проверяем совпадение
+            if (newPassword !== confirmPassword) {
+                confirmPasswordInput.classList.add('is-invalid');
+                passwordError.textContent = 'Пароли не совпадают';
+                return false;
+            }
+            
+            // Всё ОК
+            return true;
+        }
+        
+        // При вводе в поле нового пароля
+        newPasswordInput.addEventListener('input', function() {
+            const newPassword = this.value.trim();
+            const confirmPassword = confirmPasswordInput.value.trim();
+            
+            // Если пользователь начал вводить пароль - активируем валидацию
+            if (newPassword) {
+                passwordChangeIntended = true;
+            }
+            
+            // Если оба поля стали пустыми - отключаем валидацию
+            if (!newPassword && !confirmPassword) {
+                passwordChangeIntended = false;
+                clearPasswordErrors();
+                return;
+            }
+            
+            validatePasswords();
+        });
+        
+        // При вводе в поле подтверждения
+        confirmPasswordInput.addEventListener('input', function() {
+            const newPassword = newPasswordInput.value.trim();
+            const confirmPassword = this.value.trim();
+            
+            // Если пользователь начал вводить - активируем валидацию
+            if (confirmPassword) {
+                passwordChangeIntended = true;
+            }
+            
+            // Если оба поля стали пустыми - отключаем валидацию
+            if (!newPassword && !confirmPassword) {
+                passwordChangeIntended = false;
+                clearPasswordErrors();
+                return;
+            }
+            
+            validatePasswords();
+        });
+        
+        // При потере фокуса - валидация только если пользователь хочет изменить пароль
+        confirmPasswordInput.addEventListener('blur', function() {
+            if (!passwordChangeIntended) {
+                clearPasswordErrors();
+                return;
+            }
+            validatePasswords();
+        });
+        
+        // При потере фокуса с нового пароля
+        newPasswordInput.addEventListener('blur', function() {
+            const newPassword = this.value.trim();
+            const confirmPassword = confirmPasswordInput.value.trim();
+            
+            // Если оба поля пустые - отключаем валидацию
+            if (!newPassword && !confirmPassword) {
+                passwordChangeIntended = false;
+                clearPasswordErrors();
+                return;
+            }
+            
+            if (passwordChangeIntended) {
+                validatePasswords();
+            }
+        });
+        
+        // Проверка перед отправкой формы
+        document.getElementById('profileForm').addEventListener('submit', function(e) {
+            const fileInput = document.getElementById('avatarInput');
+            
+            console.log('=== ОТПРАВКА ФОРМЫ ===');
+            console.log('Файл выбран:', fileInput.files.length > 0);
+            if (fileInput.files.length > 0) {
+                console.log('Имя файла:', fileInput.files[0].name);
+                console.log('Размер файла:', fileInput.files[0].size, 'байт');
+                console.log('Тип файла:', fileInput.files[0].type);
+            }
+            
+            // ВСЕГДА сначала очищаем все ошибки
+            clearPasswordErrors();
+            
+            const newPassword = newPasswordInput.value.trim();
+            const confirmPassword = confirmPasswordInput.value.trim();
+            
+            console.log('Новый пароль:', newPassword ? 'заполнен' : 'пуст');
+            console.log('Подтверждение:', confirmPassword ? 'заполнено' : 'пусто');
+            
+            // Если оба поля пустые - ВСЕГДА разрешаем отправку
+            if (!newPassword && !confirmPassword) {
+                console.log('Поля паролей пустые - разрешаем отправку');
+                passwordChangeIntended = false;
+                // Отключаем поля, чтобы они не отправлялись на сервер
+                newPasswordInput.disabled = true;
+                confirmPasswordInput.disabled = true;
+                // ВАЖНО: возвращаем true без проверки валидации
+                return true;
+            }
+            
+            // Если хотя бы одно поле заполнено - проверяем валидацию
+            console.log('Поля паролей заполнены - проверяем валидацию');
+            passwordChangeIntended = true;
+            
+            if (!validatePasswords()) {
+                console.log('Валидация паролей не пройдена - блокируем отправку');
+                e.preventDefault();
+                e.stopPropagation();
+                confirmPasswordInput.focus();
+                return false;
+            }
+            
+            console.log('Валидация пройдена - разрешаем отправку');
+            return true;
+        });
+        
+        // Убираем все возможные валидации при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            // Убеждаемся, что поля не имеют атрибута required
+            newPasswordInput.removeAttribute('required');
+            confirmPasswordInput.removeAttribute('required');
+            
+            // Очищаем любые начальные значения
+            if (!newPasswordInput.value || newPasswordInput.value.trim() === '') {
+                newPasswordInput.value = '';
+            }
+            if (!confirmPasswordInput.value || confirmPasswordInput.value.trim() === '') {
+                confirmPasswordInput.value = '';
+            }
+            
+            // Очищаем ошибки при загрузке
+            clearPasswordErrors();
+            passwordChangeIntended = false;
         });
     </script>
 </body>
 </html>
+
+

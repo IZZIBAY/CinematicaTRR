@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Подтверждение покупки Premium - CINEMATICA TRIO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+    <style>
+        .confirm-header {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #2c2c2c;
+            padding: 3rem 0;
+            margin-bottom: 3rem;
+        }
+        
+        .confirm-card {
+            border: none;
+            border-radius: 20px;
+            padding: 2.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+        
+        .price-display {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #FFD700;
+            margin: 1rem 0;
+        }
+        
+        .balance-info {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+        }
+        
+        .insufficient-balance {
+            background: rgba(220, 53, 69, 0.2);
+            border: 2px solid #dc3545;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+        }
+        
+        .feature-list {
+            list-style: none;
+            padding: 0;
+            margin: 1.5rem 0;
+        }
+        
+        .feature-list li {
+            padding: 0.75rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .feature-list .check {
+            color: #28a745;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background: var(--bg-dark);">
+        <div class="container">
+            <a class="navbar-brand" th:href="@{/}">
+                <i class="fas fa-film me-2"></i>CINEMATICA TRIO
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/}">Главная</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/movies}">Фильмы</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" th:href="@{/subscription}">Подписка</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" style="gap: 8px;">
+                            <img th:src="${#authentication.principal.profileImage != null ? (#strings.startsWith(#authentication.principal.profileImage,'http') ? #authentication.principal.profileImage : (#authentication.principal.profileImage.startsWith('/uploads/') ? #authentication.principal.profileImage : '/uploads/' + #authentication.principal.profileImage)) : '/images/avatar2.jpg'}" 
+                                 alt="Аватар" 
+                                 style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.3);">
+                            <span sec:authentication="name">Пользователь</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" th:href="@{/profile}"><i class="fas fa-user-circle me-2"></i>Профиль</a></li>
+                            <li><a class="dropdown-item" th:href="@{/subscription}"><i class="fas fa-crown me-2"></i>Подписка</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="post" action="/logout" style="display: inline;">
+                                    <button type="submit" class="dropdown-item" style="border: none; background: none; cursor: pointer; width: 100%; text-align: left;">
+                                        <i class="fas fa-sign-out-alt me-2"></i>Выйти
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Заголовок -->
+    <div class="confirm-header">
+        <div class="container text-center">
+            <h1 class="display-4 fw-bold mb-3">
+                <i class="fas fa-shopping-cart me-3"></i>Подтверждение покупки
+            </h1>
+            <p class="lead">Проверьте детали перед завершением покупки</p>
+            
+            <div th:if="${error}" class="alert alert-danger mt-4 d-inline-block" style="max-width: 600px;">
+                <i class="fas fa-exclamation-circle me-2"></i>
+                <span th:text="${error}">Ошибка!</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Основной контент -->
+    <div class="container mb-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="confirm-card text-white">
+                    <!-- Информация о подписке -->
+                    <div class="text-center mb-4">
+                        <i class="fas fa-crown fa-4x mb-3" style="color: #FFD700;"></i>
+                        <h2 class="fw-bold">Premium Подписка</h2>
+                        <p class="text-white-50">30 дней премиум доступа</p>
+                    </div>
+
+                    <!-- Цена -->
+                    <div class="text-center">
+                        <div class="price-display">
+                            <span th:text="${price}">4990</span> <small style="font-size: 1.5rem;">сом</small>
+                        </div>
+                    </div>
+
+                    <!-- Информация о балансе -->
+                    <div th:if="${hasEnoughBalance}" class="balance-info">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="fas fa-wallet me-2"></i>
+                                <strong>Ваш баланс:</strong>
+                            </div>
+                            <div>
+                                <span class="fs-4 fw-bold" th:text="${user.balance}">5000</span> <small>сом</small>
+                            </div>
+                        </div>
+                        <hr style="border-color: rgba(255, 255, 255, 0.2);">
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <div>
+                                <strong>Останется после оплаты:</strong>
+                            </div>
+                            <div>
+                                <span class="fs-5 fw-bold text-success" th:text="${user.balance - price}">10</span> <small>сом</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Предупреждение о недостаточном балансе -->
+                    <div th:if="${!hasEnoughBalance}" class="insufficient-balance text-white">
+                        <div class="text-center">
+                            <i class="fas fa-exclamation-triangle fa-3x mb-3" style="color: #dc3545;"></i>
+                            <h4 class="fw-bold mb-3">Недостаточно средств!</h4>
+                            <p class="mb-2">Ваш баланс: <strong th:text="${user.balance}">0</strong> сом</p>
+                            <p class="mb-3">Требуется: <strong th:text="${price}">4990</strong> сом</p>
+                            <p class="mb-0 text-white-50">Пополните баланс в профиле для завершения покупки</p>
+                        </div>
+                    </div>
+
+                    <!-- Преимущества Premium -->
+                    <div class="mt-4">
+                        <h5 class="fw-bold mb-3">
+                            <i class="fas fa-star me-2" style="color: #FFD700;"></i>Что вы получите:
+                        </h5>
+                        <ul class="feature-list">
+                            <li>
+                                <i class="fas fa-check check"></i>Просмотр каталога фильмов
+                            </li>
+                            <li>
+                                <i class="fas fa-check check"></i>Покупка и бронирование билетов
+                            </li>
+                            <li>
+                                <i class="fas fa-check check" style="color: #FFD700;"></i><strong>Качество HD</strong>
+                            </li>
+                            <li>
+                                <i class="fas fa-check check" style="color: #FFD700;"></i><strong>Без рекламы</strong>
+                            </li>
+                            <li>
+                                <i class="fas fa-check check" style="color: #FFD700;"></i><strong>Приоритетная поддержка</strong>
+                            </li>
+                            <li>
+                                <i class="fas fa-check check" style="color: #FFD700;"></i><strong>Ранний доступ к новинкам</strong>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Кнопки действий -->
+                    <div class="mt-4 d-grid gap-2">
+                        <form th:action="@{/subscription/upgrade}" method="post" th:if="${hasEnoughBalance}">
+                            <button type="submit" class="btn btn-warning btn-lg w-100 py-3">
+                                <i class="fas fa-check-circle me-2"></i>Подтвердить и оплатить
+                            </button>
+                        </form>
+                        <a th:href="@{/profile}" class="btn btn-primary btn-lg w-100 py-3" th:if="${!hasEnoughBalance}">
+                            <i class="fas fa-wallet me-2"></i>Пополнить баланс
+                        </a>
+                        <a th:href="@{/subscription}" class="btn btn-outline-light btn-lg w-100 py-3">
+                            <i class="fas fa-arrow-left me-2"></i>Вернуться к тарифам
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Дополнительная информация -->
+                <div class="text-center mt-4 text-white-50">
+                    <p class="mb-2">
+                        <i class="fas fa-shield-alt me-2"></i>
+                        Безопасная оплата и автоматическая активация подписки
+                    </p>
+                    <p class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Подписка активируется сразу после подтверждения и действует 30 дней
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Футер -->
+    <footer class="text-light py-5" style="background: var(--bg-dark);">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-4">
+                    <h5 class="mb-4 fw-bold">CINEMATICA TRIO</h5>
+                    <p style="color: var(--text-muted);">
+                        Ваш домашний кинотеатр с лучшими фильмами
+                    </p>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <h5 class="mb-4 fw-bold">Контакты</h5>
+                    <div class="mb-3" style="color: var(--text-muted);">
+                        <i class="fas fa-envelope me-3" style="color: var(--primary-color);"></i>
+                        <a href="mailto:toktorovdima90@gmail.com" class="text-decoration-none" style="color: var(--text-muted);">toktorovdima90@gmail.com</a>
+                    </div>
+                    <div class="mb-3" style="color: var(--text-muted);">
+                        <i class="fas fa-phone me-3" style="color: var(--primary-color);"></i>
+                        +996 500 05 03 05
+                    </div>
+                    <div class="mb-3" style="color: var(--text-muted);">
+                        <i class="fas fa-map-marker-alt me-3" style="color: var(--primary-color);"></i>
+                        Кыргызстан, Бишкек
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <h5 class="mb-4 fw-bold">Социальные сети</h5>
+                    <div class="d-flex gap-3">
+                        <a href="#" class="text-decoration-none" style="color: var(--text-muted); font-size: 1.5rem;">
+                            <i class="fab fa-facebook"></i>
+                        </a>
+                        <a href="#" class="text-decoration-none" style="color: var(--text-muted); font-size: 1.5rem;">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="text-decoration-none" style="color: var(--text-muted); font-size: 1.5rem;">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <hr style="border-color: rgba(255, 255, 255, 0.1);">
+            <div class="text-center" style="color: var(--text-muted);">
+                <p class="mb-0">&copy; 2024 CINEMATICA TRIO. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
+
+

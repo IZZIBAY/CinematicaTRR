@@ -1,16 +1,29 @@
 package com.cinetamica.controller;
 
-import com.cinetamica.model.*;
-import com.cinetamica.service.MovieService;
-import com.cinetamica.service.UserService;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
-import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.List;
+import com.cinetamica.model.BookingStatus;
+import com.cinetamica.model.Movie;
+import com.cinetamica.model.MovieStatus;
+import com.cinetamica.model.Role;
+import com.cinetamica.model.Showtime;
+import com.cinetamica.model.TicketStatus;
+import com.cinetamica.model.User;
+import com.cinetamica.repository.BookingRepository;
+import com.cinetamica.repository.ShowtimeRepository;
+import com.cinetamica.repository.TicketRepository;
+import com.cinetamica.service.MovieService;
+import com.cinetamica.service.UserService;
 
 @Controller
 @RequestMapping("/admin")
@@ -25,16 +38,53 @@ public class AdminController {
     @Autowired
     private com.cinetamica.repository.MovieRepository movieRepository;
     
+    @Autowired
+    private BookingRepository bookingRepository;
+    
+    @Autowired
+    private TicketRepository ticketRepository;
+    
+    @Autowired
+    private ShowtimeRepository showtimeRepository;
+    
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
-        List<Movie> movies = movieService.getAllMovies();
-        List<User> users = userService.findAll();
-        
-        model.addAttribute("moviesCount", movies.size());
-        model.addAttribute("usersCount", users.size());
-        model.addAttribute("movies", movies);
-        
-        return "admin/dashboard";
+        try {
+            System.out.println("📊 Загрузка админ-панели...");
+            
+            List<Movie> movies = movieService.getAllMovies();
+            System.out.println("  - Фильмов найдено: " + (movies != null ? movies.size() : 0));
+            
+            List<User> users = userService.findAll();
+            System.out.println("  - Пользователей найдено: " + (users != null ? users.size() : 0));
+            
+            // Подсчет активных броней (PENDING статус)
+            long activeBookingsCount = bookingRepository.findByStatus(BookingStatus.PENDING).size();
+            System.out.println("  - Активных броней: " + activeBookingsCount);
+            
+            // Подсчет проданных билетов (ACTIVE статус)
+            long soldTicketsCount = ticketRepository.findByStatus(TicketStatus.ACTIVE).size();
+            System.out.println("  - Проданных билетов: " + soldTicketsCount);
+            
+            model.addAttribute("moviesCount", movies != null ? movies.size() : 0);
+            model.addAttribute("usersCount", users != null ? users.size() : 0);
+            model.addAttribute("activeBookingsCount", activeBookingsCount);
+            model.addAttribute("soldTicketsCount", soldTicketsCount);
+            model.addAttribute("movies", movies != null ? movies : java.util.Collections.emptyList());
+            
+            System.out.println("✅ Админ-панель загружена успешно");
+            return "admin/dashboard";
+        } catch (Exception e) {
+            System.err.println("❌ Ошибка в админ-панели: " + e.getMessage());
+            e.printStackTrace();
+            model.addAttribute("error", "Ошибка загрузки данных: " + e.getMessage());
+            model.addAttribute("moviesCount", 0);
+            model.addAttribute("usersCount", 0);
+            model.addAttribute("activeBookingsCount", 0);
+            model.addAttribute("soldTicketsCount", 0);
+            model.addAttribute("movies", java.util.Collections.emptyList());
+            return "admin/dashboard";
+        }
     }
     
     @GetMapping("/movies")
@@ -58,33 +108,42 @@ public class AdminController {
     
     @GetMapping("/init-data")
     public String initTestData() {
+        try {
         // Создаем тестовые фильмы
         createTestMovies();
         
         // Создаем админа
         createAdminUser();
         
-        return "redirect:/?movies=created";
+        return "redirect:/admin/dashboard?seeded=true";
+        } catch (Exception e) {
+            System.err.println("❌ Ошибка при создании тестовых данных: " + e.getMessage());
+            e.printStackTrace();
+            return "redirect:/admin/dashboard?error=true";
+        }
     }
     
-    @GetMapping("/clear-data")
+    @PostMapping("/clear-data")
     public String clearData() {
         // Удаляем все фильмы
         movieRepository.deleteAll();
-        return "redirect:/admin/init-data";
+        return "redirect:/admin/dashboard?cleared=true";
     }
     
-    @GetMapping("/reset-all")
+    @PostMapping("/reset-all")
     public String resetAll() {
         // Полный сброс - удаляем всё
         try {
             movieRepository.deleteAll();
+            createTestMovies();
+            createAdminUser();
             // Очищаем все данные
-            System.out.println("All data cleared!");
+            System.out.println("All data reset!");
         } catch (Exception e) {
             System.err.println("Error clearing data: " + e.getMessage());
+            return "redirect:/admin/dashboard?error=reset";
         }
-        return "redirect:/admin/init-data";
+        return "redirect:/admin/dashboard?reset=true";
     }
     
     private void createTestMovies() {
@@ -349,5 +408,171 @@ public class AdminController {
         );
         admin.setRole(Role.ADMIN);
         userService.saveUser(admin);
+    }
+    
+    // Управление пользователями
+    @GetMapping("/users")
+    public String usersManagement(Model model) {
+        List<User> users = userService.findAll();
+        model.addAttribute("users", users);
+        return "admin/users";
+    }
+    
+    @PostMapping("/users/{id}/toggle-lock")
+    public String toggleUserLock(@PathVariable Long id) {
+        User user = userService.findById(id)
+                .orElseThrow(() -> new RuntimeException("Пользователь не найден"));
+        
+        if (user.getAccountLocked() != null && user.getAccountLocked()) {
+            user.unlock();
+        } else {
+            user.lock();
+        }
+        
+        // Используем updateProfile, чтобы не перекодировать пароль
+        userService.updateProfile(user);
+        return "redirect:/admin/users?success=true";
+    }
+    
+    // Сброс пароля пользователя администратором
+    @GetMapping("/users/{id}/reset-password")
+    public String resetPasswordPage(@PathVariable Long id, Model model) {
+        User user = userService.findById(id)
+                .orElseThrow(() -> new RuntimeException("Пользователь не найден"));
+        model.addAttribute("user", user);
+        return "admin/reset-password";
+    }
+    
+    @PostMapping("/users/{id}/reset-password")
+    public String resetPassword(@PathVariable Long id,
+                               @RequestParam("newPassword") String newPassword,
+                               @RequestParam("confirmPassword") String confirmPassword,
+                               Model model) {
+        try {
+            User user = userService.findById(id)
+                    .orElseThrow(() -> new RuntimeException("Пользователь не найден"));
+            
+            // Проверка совпадения паролей
+            if (!newPassword.equals(confirmPassword)) {
+                model.addAttribute("error", "Пароли не совпадают");
+                model.addAttribute("user", user);
+                return "admin/reset-password";
+            }
+            
+            // Проверка минимальной длины пароля
+            if (newPassword.length() < 6) {
+                model.addAttribute("error", "Пароль должен содержать минимум 6 символов");
+                model.addAttribute("user", user);
+                return "admin/reset-password";
+            }
+            
+            // Устанавливаем новый пароль (админ может сбросить пароль без старого)
+            user.setPassword(userService.getPasswordEncoder().encode(newPassword));
+            user.setPasswordChangedAt(java.time.LocalDateTime.now());
+            userService.updateProfile(user);
+            
+            return "redirect:/admin/users?passwordReset=true&userId=" + id;
+        } catch (Exception e) {
+            model.addAttribute("error", "Ошибка при сбросе пароля: " + e.getMessage());
+            User user = userService.findById(id).orElse(null);
+            if (user != null) {
+                model.addAttribute("user", user);
+            }
+            return "admin/reset-password";
+        }
+    }
+    
+    // Смена пароля админа
+    @GetMapping("/change-password")
+    public String changePasswordPage(Model model) {
+        return "admin/change-password";
+    }
+    
+    @PostMapping("/change-password")
+    public String changePassword(@RequestParam("oldPassword") String oldPassword,
+                                @RequestParam("newPassword") String newPassword,
+                                @RequestParam("confirmPassword") String confirmPassword,
+                                Model model) {
+        try {
+            // Получаем текущего пользователя из сессии
+            org.springframework.security.core.Authentication auth = 
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            User currentUser = (User) auth.getPrincipal();
+            
+            // Загружаем актуального пользователя из БД
+            User user = userService.findById(currentUser.getId())
+                    .orElseThrow(() -> new RuntimeException("Пользователь не найден"));
+            
+            // Проверка старого пароля
+            if (!userService.getPasswordEncoder().matches(oldPassword, user.getPassword())) {
+                model.addAttribute("error", "Неверный текущий пароль");
+                return "admin/change-password";
+            }
+            
+            // Проверка совпадения новых паролей
+            if (!newPassword.equals(confirmPassword)) {
+                model.addAttribute("error", "Новые пароли не совпадают");
+                return "admin/change-password";
+            }
+            
+            // Проверка минимальной длины пароля
+            if (newPassword.length() < 6) {
+                model.addAttribute("error", "Пароль должен содержать минимум 6 символов");
+                return "admin/change-password";
+            }
+            
+            // Устанавливаем новый пароль (для админа без ограничений по времени)
+            user.setPassword(userService.getPasswordEncoder().encode(newPassword));
+            user.setPasswordChangedAt(java.time.LocalDateTime.now());
+            userService.updateProfile(user);
+            
+            // Обновляем пользователя в сессии
+            org.springframework.security.authentication.UsernamePasswordAuthenticationToken newAuth = 
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                    user, auth.getCredentials(), auth.getAuthorities());
+            org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(newAuth);
+            
+            return "redirect:/admin/dashboard?passwordChanged=true";
+        } catch (Exception e) {
+            model.addAttribute("error", "Ошибка при смене пароля: " + e.getMessage());
+            return "admin/change-password";
+        }
+    }
+    
+    // Детальная информация о фильме с бронями и билетами
+    @GetMapping("/movies/{id}/details")
+    public String movieDetails(@PathVariable Long id, Model model) {
+        Movie movie = movieService.findById(id)
+                .orElseThrow(() -> new RuntimeException("Фильм не найден"));
+        
+        // Получаем все сеансы для этого фильма
+        List<Showtime> showtimes = showtimeRepository.findByMovieId(id);
+        
+        // Для каждого сеанса получаем брони и билеты
+        for (Showtime showtime : showtimes) {
+            // Получаем брони для сеанса
+            List<com.cinetamica.model.Booking> bookings = bookingRepository.findByShowtimeId(showtime.getId());
+            // Инициализируем пользователей в бронях
+            for (com.cinetamica.model.Booking booking : bookings) {
+                if (booking.getUser() != null) {
+                    booking.getUser().getUsername(); // Инициализация
+                }
+            }
+            showtime.setBookings(bookings);
+            
+            // Получаем билеты для сеанса
+            List<com.cinetamica.model.Ticket> tickets = ticketRepository.findByShowtimeId(showtime.getId());
+            // Инициализируем пользователей в билетах
+            for (com.cinetamica.model.Ticket ticket : tickets) {
+                if (ticket.getUser() != null) {
+                    ticket.getUser().getUsername(); // Инициализация
+                }
+            }
+            showtime.setTickets(tickets);
+        }
+        
+        model.addAttribute("movie", movie);
+        model.addAttribute("showtimes", showtimes);
+        return "admin/movie-details";
     }
 }

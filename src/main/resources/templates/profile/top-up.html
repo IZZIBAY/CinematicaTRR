@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Пополнение баланса - CINEMATICA TRIO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+    <style>
+        .topup-header {
+            background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+            color: white;
+            padding: 3rem 0;
+            margin-bottom: 3rem;
+        }
+        
+        .balance-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+        
+        .balance-amount {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+        
+        .amount-button {
+            border: 2px solid #667eea;
+            border-radius: 15px;
+            padding: 1rem;
+            margin: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            color: #667eea;
+            font-weight: bold;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .amount-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 15px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            z-index: -1;
+        }
+        
+        .amount-button:hover::before,
+        .amount-button.active::before {
+            opacity: 1;
+        }
+        
+        .amount-button:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .amount-button.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #764ba2;
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .amount-button:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+        
+        .topup-card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+        }
+        
+        .btn-topup {
+            background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+            border: none;
+            border-radius: 15px;
+            padding: 1rem 2rem;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-topup:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(74, 222, 128, 0.3);
+            color: white;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .input-group-text.bg-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            border: none;
+        }
+        
+        #amountInput:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        
+        .form-control-lg {
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" th:href="@{/}">
+                <i class="fas fa-film me-2"></i>Cinetamica
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Главная</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/movies">Фильмы</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" style="gap: 8px;">
+                            <img th:src="${#authentication.principal.profileImage != null ? (#strings.startsWith(#authentication.principal.profileImage,'http') ? #authentication.principal.profileImage : (#authentication.principal.profileImage.startsWith('/uploads/') ? #authentication.principal.profileImage : '/uploads/' + #authentication.principal.profileImage)) : '/images/avatar2.jpg'}" 
+                                 alt="Аватар" 
+                                 style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.3);">
+                            <span th:text="${#authentication.name}">Пользователь</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/profile">Профиль</a></li>
+                            <li><a class="dropdown-item" href="/booking/history">Мои билеты</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="/logout">Выйти</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Заголовок -->
+    <div class="topup-header">
+        <div class="container text-center">
+            <h1 class="display-4 fw-bold mb-3">
+                <i class="fas fa-wallet me-3"></i>Пополнение баланса
+            </h1>
+            <p class="lead">Выберите сумму для пополнения вашего счета</p>
+            
+            <div th:if="${success}" class="alert alert-success mt-4 d-inline-block" style="max-width: 600px; animation: slideDown 0.5s ease-out;">
+                <i class="fas fa-check-circle me-2"></i>
+                <strong>Успешно!</strong> <span th:text="${success}">Баланс пополнен!</span>
+            </div>
+            <div th:if="${error}" class="alert alert-danger mt-4 d-inline-block" style="max-width: 600px; animation: slideDown 0.5s ease-out;">
+                <i class="fas fa-exclamation-circle me-2"></i>
+                <strong>Ошибка!</strong> <span th:text="${error}">Ошибка пополнения!</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Основной контент -->
+    <div class="container mb-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <!-- Текущий баланс -->
+                <div class="balance-card">
+                    <h4 class="mb-3">
+                        <i class="fas fa-coins me-2"></i>Текущий баланс
+                    </h4>
+                    <div class="balance-amount" th:text="${user.balance != null ? #numbers.formatDecimal(user.balance, 1, 1) : '0.0'} + ' сом'">5000 сом</div>
+                </div>
+
+                <!-- Форма пополнения -->
+                <div class="card topup-card">
+                    <div class="card-body">
+                        <h3 class="mb-4 text-center">
+                            <i class="fas fa-plus-circle me-2" style="color: #4ade80;"></i>Выберите сумму
+                        </h3>
+                        
+                        <!-- Сообщение об ошибке в форме -->
+                        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            <span th:text="${error}">Ошибка!</span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        
+                        <form th:action="@{/profile/top-up}" method="post" id="topUpForm">
+                            <!-- Быстрый выбор суммы -->
+                            <div class="row mb-4">
+                                <div class="col-6 col-md-3">
+                                    <div class="amount-button text-center" data-amount="500">
+                                        500 сом
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="amount-button text-center" data-amount="1000">
+                                        1000 сом
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="amount-button text-center" data-amount="2500">
+                                        2500 сом
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="amount-button text-center" data-amount="5000">
+                                        5000 сом
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Поле для ввода произвольной суммы -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-money-bill-wave me-2"></i>Введите произвольную сумму
+                                </label>
+                                <div class="input-group input-group-lg">
+                                    <span class="input-group-text bg-primary text-white">
+                                        <i class="fas fa-coins"></i>
+                                    </span>
+                                    <input type="number" 
+                                           class="form-control form-control-lg" 
+                                           id="amountInput" 
+                                           name="amount" 
+                                           placeholder="Введите любую сумму от 100 до 50,000 сом" 
+                                           min="100" 
+                                           max="50000" 
+                                           step="1"
+                                           required
+                                           style="font-size: 1.2rem; font-weight: 500;">
+                                    <span class="input-group-text bg-primary text-white fw-bold">сом</span>
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Минимум: <strong>100 сом</strong>, Максимум: <strong>50,000 сом</strong>
+                                    </small>
+                                </div>
+                            </div>
+                            
+                            <!-- Информация о новом балансе -->
+                            <div class="alert alert-info" id="newBalanceInfo" style="display: none;">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>Новый баланс:</strong> <span id="newBalanceAmount"></span> сом
+                            </div>
+                            
+                            <!-- Кнопки -->
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-between">
+                                <a th:href="@{/profile}" class="btn btn-outline-secondary btn-lg">
+                                    <i class="fas fa-arrow-left me-2"></i>Отмена
+                                </a>
+                                <button type="submit" class="btn btn-topup btn-lg flex-grow-1">
+                                    <i class="fas fa-check-circle me-2"></i>Пополнить баланс
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Информация -->
+                <div class="alert alert-light text-center mt-4">
+                    <i class="fas fa-shield-alt me-2"></i>
+                    <strong>Безопасная транзакция</strong> - баланс пополняется мгновенно и доступен сразу после подтверждения
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Футер -->
+    <footer class="bg-dark text-light py-4 mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-film me-2"></i>Cinetamica</h5>
+                    <p>Ваш домашний кинотеатр для незабываемых впечатлений</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p>&copy; 2024 Cinetamica. Все права защищены.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:inline="javascript">
+        // Функция инициализации
+        function initTopUpButtons() {
+            // Обработка кнопок быстрого выбора суммы
+            const amountButtons = document.querySelectorAll('.amount-button');
+            const amountInput = document.getElementById('amountInput');
+            const newBalanceInfo = document.getElementById('newBalanceInfo');
+            const newBalanceAmount = document.getElementById('newBalanceAmount');
+            
+            // Получаем текущий баланс
+            const currentBalance = /*[[${user.balance != null ? user.balance : 5000}]]*/ 5000;
+            
+            console.log('Найдено кнопок:', amountButtons.length);
+            console.log('Поле ввода:', amountInput);
+            console.log('Текущий баланс:', currentBalance);
+            
+            // Проверяем, что элементы найдены
+            if (!amountInput) {
+                console.error('Поле ввода суммы не найдено!');
+                return;
+            }
+            
+            // Функция для обновления нового баланса
+            function updateNewBalance(amount) {
+                if (amount >= 100 && amount <= 50000) {
+                    const newBalance = currentBalance + amount;
+                    if (newBalanceAmount) {
+                        newBalanceAmount.textContent = newBalance.toLocaleString('ru-RU', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' сом';
+                    }
+                    if (newBalanceInfo) {
+                        newBalanceInfo.style.display = 'block';
+                    }
+                } else {
+                    if (newBalanceInfo) {
+                        newBalanceInfo.style.display = 'none';
+                    }
+                }
+            }
+            
+            // Проверяем, что кнопки найдены
+            if (amountButtons.length === 0) {
+                console.error('Кнопки быстрого выбора не найдены!');
+            } else {
+                console.log('Найдено кнопок быстрого выбора:', amountButtons.length);
+            }
+            
+            // Обработка кликов на быстрые кнопки
+            amountButtons.forEach((button, index) => {
+                // Проверяем наличие атрибута data-amount
+                const dataAmount = button.getAttribute('data-amount');
+                if (!dataAmount) {
+                    console.error('Кнопка', index, 'не имеет атрибута data-amount');
+                    return;
+                }
+                
+                console.log('Добавляю обработчик для кнопки', index, 'с суммой', dataAmount);
+                
+                button.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    const amountStr = this.getAttribute('data-amount');
+                    console.log('Кнопка нажата, data-amount:', amountStr);
+                    
+                    // Убираем активный класс со всех кнопок
+                    amountButtons.forEach(btn => btn.classList.remove('active'));
+                    
+                    // Добавляем активный класс на выбранную кнопку
+                    this.classList.add('active');
+                    
+                    // Устанавливаем значение в поле ввода
+                    const amount = parseFloat(amountStr);
+                    console.log('Сумма из кнопки (число):', amount);
+                    
+                    if (!isNaN(amount) && amount > 0 && amountInput) {
+                        // Заполняем поле ввода
+                        amountInput.value = amount;
+                        console.log('Значение установлено в поле:', amountInput.value);
+                        
+                        // Фокусируемся на поле ввода для визуальной обратной связи
+                        setTimeout(() => {
+                            amountInput.focus();
+                        }, 50);
+                        
+                        // Добавляем визуальный эффект заполнения
+                        amountInput.style.backgroundColor = 'rgba(102, 126, 234, 0.15)';
+                        amountInput.style.borderColor = '#667eea';
+                        setTimeout(() => {
+                            amountInput.style.backgroundColor = '';
+                            amountInput.style.borderColor = '';
+                        }, 800);
+                        
+                        // Показываем новый баланс
+                        updateNewBalance(amount);
+                        
+                        // Прокручиваем к полю ввода, если нужно (только на мобильных)
+                        if (window.innerWidth < 768) {
+                            setTimeout(() => {
+                                amountInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }, 100);
+                        }
+                    } else {
+                        console.error('Неверная сумма или поле ввода не найдено:', amount, amountInput);
+                        alert('Ошибка: не удалось установить сумму. Попробуйте ввести вручную.');
+                    }
+                });
+            });
+        
+            // Обновление баланса при вводе вручную
+            amountInput.addEventListener('input', function() {
+                const amount = parseFloat(this.value) || 0;
+                if (amount > 0) {
+                    updateNewBalance(amount);
+                    
+                    // Убираем активный класс с кнопок, если пользователь вводит вручную
+                    // Проверяем, не было ли это значение установлено кнопкой
+                    const isFromButton = Array.from(amountButtons).some(btn => 
+                        btn.classList.contains('active') && 
+                        parseFloat(btn.getAttribute('data-amount')) === amount
+                    );
+                    
+                    if (!isFromButton) {
+                        amountButtons.forEach(btn => btn.classList.remove('active'));
+                    }
+                } else {
+                    newBalanceInfo.style.display = 'none';
+                }
+            });
+            
+            // Очистка при фокусе на поле ввода (если пользователь хочет ввести свою сумму)
+            amountInput.addEventListener('focus', function() {
+                // Не очищаем, если значение было установлено кнопкой
+                // Просто убираем визуальный эффект
+            });
+            
+            // Валидация формы при отправке
+            const topUpForm = document.getElementById('topUpForm');
+            if (topUpForm) {
+                topUpForm.addEventListener('submit', function(e) {
+                    const amount = parseFloat(amountInput.value);
+                    
+                    // Проверяем, что сумма введена
+                    if (!amount || amount <= 0 || isNaN(amount)) {
+                        e.preventDefault();
+                        alert('Пожалуйста, введите сумму пополнения');
+                        amountInput.focus();
+                        return false;
+                    }
+                    
+                    // Проверяем минимальную сумму
+                    if (amount < 100) {
+                        e.preventDefault();
+                        alert('Минимальная сумма пополнения: 100 сом');
+                        amountInput.focus();
+                        return false;
+                    }
+                    
+                    // Проверяем максимальную сумму
+                    if (amount > 50000) {
+                        e.preventDefault();
+                        alert('Максимальная сумма пополнения: 50,000 сом');
+                        amountInput.focus();
+                        return false;
+                    }
+                    
+                    // Подтверждение перед отправкой
+                    const confirmed = confirm('Подтвердите пополнение баланса на ' + amount.toLocaleString('ru-RU') + ' сом?');
+                    if (!confirmed) {
+                        e.preventDefault();
+                        return false;
+                    }
+                    
+                    // Показываем индикатор загрузки
+                    const submitButton = topUpForm.querySelector('button[type="submit"]');
+                    if (submitButton) {
+                        submitButton.disabled = true;
+                        submitButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Пополнение...';
+                    }
+                    
+                    return true;
+                });
+            }
+        }
+        
+        // Инициализация при загрузке DOM
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initTopUpButtons);
+        } else {
+            // DOM уже загружен
+            initTopUpButtons();
+        }
+    </script>
+</body>
+</html>
+
+
+

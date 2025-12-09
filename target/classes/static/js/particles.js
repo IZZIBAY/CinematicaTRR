@@ -7,20 +7,29 @@ class ParticleSystem {
         
         this.ctx = this.canvas.getContext('2d');
         this.particles = [];
+        // Автоматически уменьшаем количество частиц на маленьких экранах
+        const isSmallScreen = window.matchMedia('(max-width: 768px)').matches;
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const baseCount = prefersReducedMotion ? 0 : (isSmallScreen ? 16 : 32);
         this.config = {
-            particleCount: config.particleCount || 50,
+            particleCount: config.particleCount || baseCount,
             particleColor: config.particleColor || 'rgba(102, 126, 234, 0.5)',
             particleSize: config.particleSize || 2,
             connectionDistance: config.connectionDistance || 150,
-            speed: config.speed || 0.5,
+            speed: config.speed || (isSmallScreen ? 0.35 : 0.5),
             ...config
         };
         
         this.resize();
         this.init();
+        this._isPaused = false;
         this.animate();
         
         window.addEventListener('resize', () => this.resize());
+        // При сворачивании вкладки — пауза
+        document.addEventListener('visibilitychange', () => {
+            this._isPaused = document.hidden;
+        });
     }
     
     resize() {
@@ -84,14 +93,19 @@ class ParticleSystem {
     }
     
     animate() {
+        if (this._isPaused) {
+            requestAnimationFrame(() => this.animate());
+            return;
+        }
+
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        
+
         this.particles.forEach((particle, index) => {
             this.drawParticle(particle);
             this.drawConnections(particle, index);
             this.updateParticle(particle);
         });
-        
+
         requestAnimationFrame(() => this.animate());
     }
 }
@@ -102,11 +116,11 @@ document.addEventListener('DOMContentLoaded', function() {
     const heroCanvas = document.getElementById('hero-particles');
     if (heroCanvas) {
         new ParticleSystem('hero-particles', {
-            particleCount: 60,
+            particleCount: 24,
             particleColor: 'rgba(255, 255, 255, 0.6)',
             particleSize: 3,
             connectionDistance: 120,
-            speed: 0.3
+            speed: 0.25
         });
     }
     
@@ -114,11 +128,11 @@ document.addEventListener('DOMContentLoaded', function() {
     const moviesCanvas = document.getElementById('movies-particles');
     if (moviesCanvas) {
         new ParticleSystem('movies-particles', {
-            particleCount: 40,
+            particleCount: 20,
             particleColor: 'rgba(102, 126, 234, 0.4)',
             particleSize: 2,
             connectionDistance: 100,
-            speed: 0.4
+            speed: 0.3
         });
     }
 });
@@ -188,4 +202,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 console.log('✨ Система частиц загружена!');
+
+
+
 

@@ -1,17 +1,30 @@
 package com.cinetamica.model;
 
-import jakarta.persistence.*;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
-
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 @Entity
 @Table(name = "users")
@@ -68,6 +81,12 @@ public class User implements UserDetails {
     @Column(name = "balance")
     private Double balance = 5000.0; // Виртуальный баланс
     
+    @Column(name = "enabled")
+    private Boolean enabled = true; // Активен ли аккаунт (не заблокирован)
+    
+    @Column(name = "account_locked")
+    private Boolean accountLocked = false; // Заблокирован ли аккаунт
+    
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Ticket> tickets;
     
@@ -99,6 +118,9 @@ public class User implements UserDetails {
     // UserDetails методы
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
+        if (role == null) {
+            role = Role.USER; // Устанавливаем роль по умолчанию, если null
+        }
         return Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role.name()));
     }
     
@@ -109,7 +131,7 @@ public class User implements UserDetails {
     
     @Override
     public boolean isAccountNonLocked() {
-        return true;
+        return accountLocked == null || !accountLocked;
     }
     
     @Override
@@ -119,7 +141,7 @@ public class User implements UserDetails {
     
     @Override
     public boolean isEnabled() {
-        return true;
+        return enabled == null || enabled;
     }
     
     // Геттеры и сеттеры
@@ -319,6 +341,34 @@ public class User implements UserDetails {
             this.balance = 5000.0;
         }
         this.balance += amount;
+    }
+    
+    public Boolean getEnabled() {
+        return enabled != null ? enabled : Boolean.TRUE;
+    }
+    
+    public void setEnabled(Boolean enabled) {
+        this.enabled = enabled;
+    }
+    
+    public Boolean getAccountLocked() {
+        return accountLocked != null ? accountLocked : Boolean.FALSE;
+    }
+    
+    public void setAccountLocked(Boolean accountLocked) {
+        this.accountLocked = accountLocked;
+    }
+    
+    // Блокировать пользователя
+    public void lock() {
+        this.accountLocked = Boolean.TRUE;
+        this.enabled = Boolean.FALSE;
+    }
+    
+    // Разблокировать пользователя
+    public void unlock() {
+        this.accountLocked = Boolean.FALSE;
+        this.enabled = Boolean.TRUE;
     }
 }
 

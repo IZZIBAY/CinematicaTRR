@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Детали фильма - Админ панель</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-film me-2"></i>Cinetamica
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Главная</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/movies">Фильмы</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/admin/dashboard">Админ панель</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user me-1"></i>
+                            <span th:text="${#authentication != null ? #authentication.name : 'Администратор'}">Администратор</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/profile">Профиль</a></li>
+                            <li><a class="dropdown-item" href="/booking/history">Мои билеты</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="/logout">Выйти</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Контент -->
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h1><i class="fas fa-film me-2"></i><span th:text="${movie.title}">Название фильма</span></h1>
+                        <p class="text-muted mb-0" th:text="${movie.director}">Режиссер</p>
+                    </div>
+                    <a href="/admin/dashboard" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Назад к панели
+                    </a>
+                </div>
+
+                <!-- Информация о фильме -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <img th:src="${#strings.isEmpty(movie.posterUrl) ? '/images/topgun.jpg' : (movie.posterUrl.startsWith('http') ? movie.posterUrl : (movie.posterUrl.startsWith('/uploads/') ? movie.posterUrl : '/uploads/' + movie.posterUrl))}" 
+                                     th:alt="${movie.title}" 
+                                     class="img-fluid rounded"
+                                     style="max-height: 300px; object-fit: cover;"
+                                     onerror="this.onerror=null; this.src='/images/topgun.jpg';">
+                            </div>
+                            <div class="col-md-9">
+                                <h3 th:text="${movie.title}">Название фильма</h3>
+                                <p class="text-muted" th:text="${movie.description}">Описание фильма</p>
+                                <div class="row mt-3">
+                                    <div class="col-md-6">
+                                        <p><strong>Жанр:</strong> <span th:text="${movie.genre}">Жанр</span></p>
+                                        <p><strong>Длительность:</strong> <span th:text="${movie.duration}">120</span> мин</p>
+                                        <p><strong>Год выпуска:</strong> <span th:text="${movie.releaseYear}">2024</span></p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p><strong>Режиссер:</strong> <span th:text="${movie.director}">Режиссер</span></p>
+                                        <p><strong>Цена билета:</strong> <span th:text="${movie.ticketPrice} + ' сом'">500 сом</span></p>
+                                        <p><strong>Статус:</strong> 
+                                            <span th:class="'badge ' + (${movie.status.name()} == 'NOW_SHOWING' ? 'bg-success' : 'bg-warning')" 
+                                                  th:text="${movie.status.name() == 'NOW_SHOWING' ? 'В прокате' : 'Скоро'}">В прокате</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Сеансы с бронями и билетами -->
+                <div th:if="${showtimes != null and !showtimes.empty}">
+                    <h3 class="mb-4"><i class="fas fa-calendar-alt me-2"></i>Сеансы</h3>
+                    
+                    <div th:each="showtime : ${showtimes}" class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-clock me-2"></i>
+                                        <span th:text="${#temporals.format(showtime.startTime, 'dd.MM.yyyy HH:mm')}">01.01.2024 18:00</span>
+                                    </h5>
+                                    <small>Зал <span th:text="${showtime.hallNumber}">1</span> | Всего мест: <span th:text="${showtime.totalSeats}">100</span></small>
+                                </div>
+                                <div>
+                                    <span class="badge bg-light text-dark">
+                                        Доступно: <span th:text="${showtime.availableSeats}">50</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <!-- Брони -->
+                            <div th:if="${showtime.bookings != null and !showtime.bookings.empty}" class="mb-4">
+                                <h5 class="text-warning">
+                                    <i class="fas fa-bookmark me-2"></i>Забронированные места (<span th:text="${showtime.bookings.size()}">0</span>)
+                                </h5>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-warning">
+                                        <thead>
+                                            <tr>
+                                                <th>Ряд</th>
+                                                <th>Место</th>
+                                                <th>Пользователь</th>
+                                                <th>Email</th>
+                                                <th>Статус</th>
+                                                <th>Дата бронирования</th>
+                                                <th>Истекает</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:each="booking : ${showtime.bookings}">
+                                                <td th:text="${booking.rowNumber}">1</td>
+                                                <td th:text="${booking.seatNumber}">5</td>
+                                                <td>
+                                                    <strong th:text="${booking.user.username}">username</strong>
+                                                    <br>
+                                                    <small class="text-muted" th:text="${booking.user.firstName + ' ' + booking.user.lastName}">Имя Фамилия</small>
+                                                </td>
+                                                <td th:text="${booking.user.email}">email@example.com</td>
+                                                <td>
+                                                    <span th:class="'badge ' + (${booking.status.name()} == 'PENDING' ? 'bg-warning' : (${booking.status.name()} == 'CONFIRMED' ? 'bg-success' : 'bg-secondary'))"
+                                                          th:text="${booking.status.name()}">PENDING</span>
+                                                </td>
+                                                <td th:text="${#temporals.format(booking.bookingDate, 'dd.MM.yyyy HH:mm')}">01.01.2024 12:00</td>
+                                                <td th:text="${booking.expiryDate != null ? #temporals.format(booking.expiryDate, 'dd.MM.yyyy HH:mm') : 'N/A'}">01.01.2024 14:00</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div th:if="${showtime.bookings == null or showtime.bookings.empty}" class="mb-4">
+                                <p class="text-muted"><i class="fas fa-info-circle me-2"></i>Нет забронированных мест</p>
+                            </div>
+
+                            <!-- Проданные билеты -->
+                            <div th:if="${showtime.tickets != null and !showtime.tickets.empty}">
+                                <h5 class="text-success">
+                                    <i class="fas fa-ticket-alt me-2"></i>Проданные билеты (<span th:text="${showtime.tickets.size()}">0</span>)
+                                </h5>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-success">
+                                        <thead>
+                                            <tr>
+                                                <th>Ряд</th>
+                                                <th>Место</th>
+                                                <th>Пользователь</th>
+                                                <th>Email</th>
+                                                <th>Статус</th>
+                                                <th>Цена</th>
+                                                <th>Дата покупки</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:each="ticket : ${showtime.tickets}">
+                                                <td th:text="${ticket.rowNumber}">1</td>
+                                                <td th:text="${ticket.seatNumber}">5</td>
+                                                <td>
+                                                    <strong th:text="${ticket.user.username}">username</strong>
+                                                    <br>
+                                                    <small class="text-muted" th:text="${ticket.user.firstName + ' ' + ticket.user.lastName}">Имя Фамилия</small>
+                                                </td>
+                                                <td th:text="${ticket.user.email}">email@example.com</td>
+                                                <td>
+                                                    <span th:class="'badge ' + (${ticket.status.name()} == 'ACTIVE' ? 'bg-success' : (${ticket.status.name()} == 'USED' ? 'bg-info' : 'bg-secondary'))"
+                                                          th:text="${ticket.status.name()}">ACTIVE</span>
+                                                </td>
+                                                <td th:text="${ticket.price} + ' сом'">500 сом</td>
+                                                <td th:text="${ticket.purchaseDate != null ? #temporals.format(ticket.purchaseDate, 'dd.MM.yyyy HH:mm') : 'N/A'}">01.01.2024 12:00</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div th:if="${showtime.tickets == null or showtime.tickets.empty}">
+                                <p class="text-muted"><i class="fas fa-info-circle me-2"></i>Нет проданных билетов</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div th:if="${showtimes == null or showtimes.empty}" class="card">
+                    <div class="card-body text-center py-4">
+                        <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                        <h5>Нет сеансов</h5>
+                        <p class="text-muted">Для этого фильма пока не добавлены сеансы</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Футер -->
+    <footer class="bg-dark text-light py-4 mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-film me-2"></i>Cinetamica</h5>
+                    <p>Ваш домашний кинотеатр для незабываемых впечатлений</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p>&copy; 2024 Cinetamica. Все права защищены.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/main.js"></script>
+</body>
+</html>
+

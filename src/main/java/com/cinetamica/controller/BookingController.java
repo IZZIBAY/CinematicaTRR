@@ -1,22 +1,33 @@
 package com.cinetamica.controller;
 
-import com.cinetamica.model.Booking;
-import com.cinetamica.model.Ticket;
-import com.cinetamica.model.User;
-import com.cinetamica.repository.UserRepository;
-import com.cinetamica.service.BookingService;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import com.cinetamica.model.Booking;
+import com.cinetamica.model.Ticket;
+import com.cinetamica.model.User;
+import com.cinetamica.repository.UserRepository;
+import com.cinetamica.service.BookingService;
+import com.cinetamica.service.PdfExportService;
 
 @Controller
 @RequestMapping("/booking")
@@ -28,12 +39,26 @@ public class BookingController {
     @Autowired
     private UserRepository userRepository;
     
+    @Autowired
+    private PdfExportService pdfExportService;
+    
     @GetMapping("/seats/{showtimeId}")
     public String selectSeats(@PathVariable Long showtimeId, 
                              @RequestParam(defaultValue = "purchase") String mode,
                              Model model) {
+        // Получаем информацию о сеансе
+        com.cinetamica.model.Showtime showtime = bookingService.getShowtimeById(showtimeId);
+        if (showtime == null) {
+            return "redirect:/movies?error=Сеанс не найден";
+        }
+        
+        // Получаем занятые места (брони и билеты)
+        Map<String, String> occupiedSeats = bookingService.getOccupiedSeats(showtimeId);
+        
         model.addAttribute("showtimeId", showtimeId);
-        model.addAttribute("mode", mode); // "purchase" или "booking"
+        model.addAttribute("mode", mode);
+        model.addAttribute("showtime", showtime);
+        model.addAttribute("occupiedSeats", occupiedSeats);
         return "booking/seats";
     }
     
@@ -65,13 +90,37 @@ public class BookingController {
             }
             
             User user = (User) auth.getPrincipal();
-            Long showtimeId = Long.parseLong(bookingData.get("showtimeId").toString());
+            
+            // Проверка на null для showtimeId
+            Object showtimeIdObj = bookingData.get("showtimeId");
+            if (showtimeIdObj == null) {
+                response.put("success", false);
+                response.put("message", "Не указан ID сеанса");
+                return response;
+            }
+            Long showtimeId = Long.parseLong(showtimeIdObj.toString());
+            
+            // Проверка на null для seats
+            @SuppressWarnings("unchecked")
             List<String> seats = (List<String>) bookingData.get("seats");
-            String mode = bookingData.get("mode").toString();
+            if (seats == null || seats.isEmpty()) {
+                response.put("success", false);
+                response.put("message", "Не выбраны места");
+                return response;
+            }
+            
+            // Проверка на null для mode
+            Object modeObj = bookingData.get("mode");
+            if (modeObj == null) {
+                response.put("success", false);
+                response.put("message", "Не указан режим (purchase/booking)");
+                return response;
+            }
+            String mode = modeObj.toString();
             
             if ("purchase".equals(mode)) {
                 // Прямая покупка билетов
-                List<Ticket> tickets = bookingService.purchaseTicketsDirectly(user, showtimeId, seats);
+                bookingService.purchaseTicketsDirectly(user, showtimeId, seats);
                 
                 // Обновляем пользователя в сессии
                 updateUserInSession(user.getId());
@@ -141,6 +190,41 @@ public class BookingController {
             updateUserInSession(user.getId());
             
             return "redirect:/booking/history?purchase=true";
+        } catch (Exception e) {
+            return "redirect:/booking/history?error=" + e.getMessage();
+        }
+    }
+    
+    @GetMapping("/ticket/{ticketId}/pdf")
+    public ResponseEntity<byte[]> downloadTicketPdf(@PathVariable Long ticketId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        User user = (User) auth.getPrincipal();
+        
+        List<Ticket> userTickets = bookingService.getUserTickets(user.getId());
+        Ticket ticket = userTickets.stream()
+                .filter(t -> t.getId().equals(ticketId))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Билет не найден"));
+        
+        byte[] pdfBytes = pdfExportService.generateTicketPdf(ticket);
+        
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        headers.setContentDispositionFormData("attachment", "ticket-" + ticketId + ".pdf");
+        
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(pdfBytes);
+    }
+    
+    @PostMapping("/cancel-ticket/{ticketId}")
+    public String cancelTicket(@PathVariable Long ticketId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        User user = (User) auth.getPrincipal();
+        
+        try {
+            bookingService.cancelTicket(ticketId, user);
+            return "redirect:/booking/history?cancelled=true";
         } catch (Exception e) {
             return "redirect:/booking/history?error=" + e.getMessage();
         }

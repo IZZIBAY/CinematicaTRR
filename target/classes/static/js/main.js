@@ -4,138 +4,34 @@
 document.addEventListener('DOMContentLoaded', function() {
     console.log('🎬 Cinetamica загружен!');
     
-    // Инициализация всех функций
-    initScrollAnimations();
-    initImageLazyLoading();
-    initSmoothScroll();
-    initNavbarScroll();
-    initCardHoverEffects();
     initFormValidation();
     initTooltips();
-    initSearchEnhancements();
-    
-    // Показать приветственное сообщение
     showWelcomeAnimation();
 });
 
 // ==================== АНИМАЦИИ ПРИ СКРОЛЛЕ ==================== //
 function initScrollAnimations() {
-    const observerOptions = {
-        threshold: 0.1,
-        rootMargin: '0px 0px -100px 0px'
-    };
-    
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.style.opacity = '1';
-                entry.target.style.transform = 'translateY(0)';
-                observer.unobserve(entry.target);
-            }
-        });
-    }, observerOptions);
-    
-    // Применяем анимации к карточкам фильмов
-    document.querySelectorAll('.movie-card').forEach((card, index) => {
-        card.style.opacity = '0';
-        card.style.transform = 'translateY(50px)';
-        card.style.transition = `all 0.6s ease ${index * 0.1}s`;
-        observer.observe(card);
-    });
-    
-    // Анимации для секций
-    document.querySelectorAll('.fade-in-up').forEach((element, index) => {
-        element.style.opacity = '0';
-        element.style.transform = 'translateY(30px)';
-        element.style.transition = `all 0.8s ease ${index * 0.2}s`;
-        observer.observe(element);
-    });
+    // Эффекты при скролле отключены для повышения производительности
 }
 
 // ==================== ЛЕНИВАЯ ЗАГРУЗКА ИЗОБРАЖЕНИЙ ==================== //
 function initImageLazyLoading() {
-    const imageObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                const img = entry.target;
-                img.src = img.dataset.src || img.src;
-                img.classList.add('loaded');
-                imageObserver.unobserve(img);
-            }
-        });
-    });
-    
-    document.querySelectorAll('.card-img-top').forEach(img => {
-        img.style.transition = 'opacity 0.5s ease';
-        imageObserver.observe(img);
-    });
+    // Браузерная ленивая загрузка через атрибут loading="lazy"
 }
 
 // ==================== ПЛАВНАЯ ПРОКРУТКА ==================== //
 function initSmoothScroll() {
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function(e) {
-            const href = this.getAttribute('href');
-            if (href !== '#' && href !== '#!') {
-                e.preventDefault();
-                const target = document.querySelector(href);
-                if (target) {
-                    target.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start'
-                    });
-                }
-            }
-        });
-    });
+    // Плавный скролл отключен
 }
 
 // ==================== НАВБАР ПРИ СКРОЛЛЕ ==================== //
 function initNavbarScroll() {
-    const navbar = document.querySelector('.navbar');
-    let lastScroll = 0;
-    
-    window.addEventListener('scroll', () => {
-        const currentScroll = window.pageYOffset;
-        
-        if (currentScroll > 100) {
-            navbar.style.boxShadow = '0 4px 30px rgba(0, 0, 0, 0.5)';
-            navbar.style.background = 'rgba(26, 22, 37, 0.98)';
-        } else {
-            navbar.style.boxShadow = '0 4px 30px rgba(0, 0, 0, 0.3)';
-            navbar.style.background = 'rgba(26, 22, 37, 0.95)';
-        }
-        
-        lastScroll = currentScroll;
-    });
+    // Фиксированный navbar без динамических эффектов
 }
 
 // ==================== ЭФФЕКТЫ ПРИ НАВЕДЕНИИ НА КАРТОЧКИ ==================== //
 function initCardHoverEffects() {
-    document.querySelectorAll('.movie-card').forEach(card => {
-        card.addEventListener('mouseenter', function() {
-            this.style.zIndex = '10';
-            
-            // Добавляем свечение
-            this.style.boxShadow = '0 20px 60px rgba(102, 126, 234, 0.4)';
-        });
-        
-        card.addEventListener('mouseleave', function() {
-            this.style.zIndex = '1';
-            this.style.boxShadow = '';
-        });
-    });
-    
-    // Эффект для feature-icon
-    document.querySelectorAll('.feature-icon').forEach(icon => {
-        icon.addEventListener('mouseenter', function() {
-            this.style.transform = 'translateY(-10px) scale(1.1) rotate(5deg)';
-        });
-        
-        icon.addEventListener('mouseleave', function() {
-            this.style.transform = '';
-        });
-    });
+    // Отключаем эффекты наведения
 }
 
 // ==================== ВАЛИДАЦИЯ ФОРМ ==================== //
@@ -174,31 +70,7 @@ function initTooltips() {
 
 // ==================== УЛУЧШЕНИЯ ПОИСКА ==================== //
 function initSearchEnhancements() {
-    const searchInput = document.querySelector('input[name="query"]');
-    
-    if (searchInput) {
-        let searchTimeout;
-        
-        searchInput.addEventListener('input', function() {
-            clearTimeout(searchTimeout);
-            
-            // Добавляем индикатор загрузки
-            this.style.background = 'rgba(102, 126, 234, 0.1)';
-            
-            searchTimeout = setTimeout(() => {
-                this.style.background = '';
-            }, 300);
-        });
-        
-        // Автофокус на поиск при нажатии Ctrl+K
-        document.addEventListener('keydown', (e) => {
-            if (e.ctrlKey && e.key === 'k') {
-                e.preventDefault();
-                searchInput.focus();
-                searchInput.select();
-            }
-        });
-    }
+    // Улучшения поиска отключены
 }
 
 // ==================== ПРИВЕТСТВЕННАЯ АНИМАЦИЯ ==================== //
@@ -206,7 +78,7 @@ function showWelcomeAnimation() {
     const heroSection = document.querySelector('.hero-section');
     
     if (heroSection) {
-        heroSection.style.animation = 'fadeInUp 1s ease-out';
+        heroSection.style.animation = '';
     }
     
     // Создаем конфетти для первого посещения
@@ -238,47 +110,10 @@ function showNotification(message, type = 'success') {
 
 // ==================== КНОПКА "ВВЕРХ" ==================== //
 function initScrollToTop() {
-    const scrollBtn = document.createElement('button');
-    scrollBtn.innerHTML = '<i class="fas fa-arrow-up"></i>';
-    scrollBtn.className = 'btn btn-primary position-fixed bottom-0 end-0 m-4 rounded-circle';
-    scrollBtn.style.width = '50px';
-    scrollBtn.style.height = '50px';
-    scrollBtn.style.display = 'none';
-    scrollBtn.style.zIndex = '1000';
-    scrollBtn.style.opacity = '0';
-    scrollBtn.style.transition = 'all 0.3s ease';
-    
-    document.body.appendChild(scrollBtn);
-    
-    window.addEventListener('scroll', () => {
-        if (window.pageYOffset > 300) {
-            scrollBtn.style.display = 'block';
-            setTimeout(() => scrollBtn.style.opacity = '1', 10);
-        } else {
-            scrollBtn.style.opacity = '0';
-            setTimeout(() => scrollBtn.style.display = 'none', 300);
-        }
-    });
-    
-    scrollBtn.addEventListener('click', () => {
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
-        });
-    });
+    // Кнопка прокрутки вверх отключена
 }
 
-// Инициализируем кнопку "вверх"
-initScrollToTop();
-
-// ==================== LOADING SCREEN ==================== //
-window.addEventListener('load', function() {
-    const loadingScreen = document.querySelector('.loading-screen');
-    if (loadingScreen) {
-        loadingScreen.style.opacity = '0';
-        setTimeout(() => loadingScreen.remove(), 500);
-    }
-});
+// Инициализация экрана загрузки отключена
 
 // ==================== ДИНАМИЧЕСКИЙ ПОИСК ==================== //
 function liveSearch(query) {
@@ -332,10 +167,48 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
+// ==================== УЛУЧШЕННЫЕ ЭФФЕКТЫ ДЛЯ КАРТОЧЕК ==================== //
+function initEnhancedCardEffects() {
+    // Дополнительные эффекты карточек отключены
+}
+
+// ==================== УЛУЧШЕННЫЕ ЭФФЕКТЫ ДЛЯ КНОПОК ==================== //
+function initEnhancedButtonEffects() {
+    // Убираем ripple-эффект клика
+}
+
+// Добавляем стиль для ripple эффекта
+// Ripple-эффект отключен
+
+// ==================== УЛУЧШЕННЫЙ ПОИСК С ПОДСВЕТКОЙ ==================== //
+function initEnhancedSearch() {
+    // Расширенный поиск отключен
+}
+
+// ==================== LAZY LOADING С PLACEHOLDER ==================== //
+function initAdvancedLazyLoading() {
+    // Дополнительная ленивая загрузка отключена
+}
+
+// ==================== SMOOTH SCROLL С OFFSET ==================== //
+function initSmoothScrollWithOffset() {
+    // Плавный скролл с отступом отключен
+}
+
+// ==================== УЛУЧШЕННЫЕ АНИМАЦИИ ПРИ СКРОЛЛЕ ==================== //
+function initEnhancedScrollAnimations() {
+    // Отключаем дополнительные анимации при скролле
+}
+
+// Инициализация всех улучшенных функций
+// Дополнительные визуальные эффекты отключены
+
 // ==================== ЭКСПОРТ ФУНКЦИЙ ==================== //
 window.CinetamicaApp = {
     showNotification,
-    liveSearch
+    liveSearch,
+    initEnhancedCardEffects,
+    initEnhancedButtonEffects
 };
 
 console.log('✅ Cinetamica полностью загружен и готов к работе!');

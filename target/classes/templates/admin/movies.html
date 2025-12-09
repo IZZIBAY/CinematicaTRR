@@ -72,7 +72,7 @@
                         <div th:if="${movies != null and !movies.empty}">
                             <div class="table-responsive">
                                 <table class="table table-hover">
-                                    <thead>
+                                    <thead class="table-dark">
                                         <tr>
                                             <th>Постер</th>
                                             <th>Название</th>
@@ -87,24 +87,25 @@
                                     <tbody>
                                         <tr th:each="movie : ${movies}">
                                             <td>
-                                                <img th:src="${movie.posterUrl != null ? movie.posterUrl : '/images/default-poster.jpg'}" 
+                                                <img th:src="${#strings.isEmpty(movie.posterUrl) ? '/images/topgun.jpg' : (movie.posterUrl.startsWith('http') ? movie.posterUrl : (movie.posterUrl.startsWith('/uploads/') ? movie.posterUrl : '/uploads/' + movie.posterUrl))}" 
                                                      th:alt="${movie.title}" 
                                                      style="width: 60px; height: 80px; object-fit: cover;" 
-                                                     class="rounded">
+                                                     class="rounded"
+                                                     onerror="this.onerror=null; this.src='/images/topgun.jpg';">
                                             </td>
                                             <td>
-                                                <strong th:text="${movie.title}">Название</strong>
+                                                <strong class="text-dark" th:text="${movie.title}">Название</strong>
                                                 <br>
-                                                <small class="text-muted" th:text="${movie.duration + ' мин'}">Длительность</small>
+                                                <small class="text-secondary" th:text="${movie.duration + ' мин'}">Длительность</small>
                                             </td>
-                                            <td th:text="${movie.genre}">Жанр</td>
-                                            <td th:text="${movie.director}">Режиссер</td>
-                                            <td th:text="${movie.releaseYear}">Год</td>
+                                            <td class="text-dark" th:text="${movie.genre}">Жанр</td>
+                                            <td class="text-dark" th:text="${movie.director}">Режиссер</td>
+                                            <td class="text-dark" th:text="${movie.releaseYear}">Год</td>
                                             <td>
                                                 <span th:class="'badge ' + (${movie.status.name()} == 'NOW_SHOWING' ? 'bg-success' : 'bg-warning')" 
                                                       th:text="${movie.status.name() == 'NOW_SHOWING' ? 'В прокате' : 'Скоро'}">Статус</span>
                                             </td>
-                                            <td th:text="'₽' + ${movie.ticketPrice}">Цена</td>
+                                            <td class="text-dark fw-bold" th:text="${movie.ticketPrice} + ' сом'">Цена</td>
                                             <td>
                                                 <div class="btn-group btn-group-sm">
                                                     <a th:href="@{/movies/{id}(id=${movie.id})}" class="btn btn-outline-primary" title="Просмотр">
@@ -171,4 +172,20 @@
     <script src="/js/main.js"></script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 

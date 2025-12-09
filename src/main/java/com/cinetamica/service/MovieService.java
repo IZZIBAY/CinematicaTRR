@@ -58,5 +58,29 @@ public class MovieService {
     public List<Movie> getComingSoonMovies() {
         return movieRepository.findByStatus(MovieStatus.COMING_SOON);
     }
+    
+    public List<Movie> searchMovies(String query) {
+        return movieRepository.searchByTitleOrDirectorOrCast(query);
+    }
+    
+    public List<Movie> findByFilters(String genre, String status, Integer year) {
+        MovieStatus movieStatus = null;
+        if (status != null && !status.isEmpty()) {
+            try {
+                movieStatus = MovieStatus.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                // Если статус неверный, игнорируем его
+            }
+        }
+        return movieRepository.findByFilters(genre, movieStatus, year);
+    }
+    
+    public List<Movie> findByDirector(String director) {
+        return movieRepository.findByDirectorContainingIgnoreCase(director);
+    }
+    
+    public List<Movie> findByCast(String cast) {
+        return movieRepository.findByCastContainingIgnoreCase(cast);
+    }
 }
 

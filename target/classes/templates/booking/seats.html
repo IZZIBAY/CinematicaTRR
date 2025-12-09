@@ -306,16 +306,16 @@
 
     <div class="cinema-container">
         <!-- Информация о фильме -->
-        <div class="movie-info text-center">
+        <div class="movie-info text-center" th:if="${showtime != null}">
             <h2 class="text-white mb-3">
-                <i class="fas fa-film me-2"></i>Начало
+                <i class="fas fa-film me-2"></i><span th:text="${showtime.movie.title}">Название фильма</span>
             </h2>
             <div class="text-white-50">
-                <i class="fas fa-calendar me-2"></i>28.10.2025
+                <i class="fas fa-calendar me-2"></i><span th:text="${#temporals.format(showtime.startTime, 'dd.MM.yyyy')}">28.10.2025</span>
                 <span class="mx-3">|</span>
-                <i class="fas fa-clock me-2"></i>14:30
+                <i class="fas fa-clock me-2"></i><span th:text="${#temporals.format(showtime.startTime, 'HH:mm')}">14:30</span>
                 <span class="mx-3">|</span>
-                <i class="fas fa-door-open me-2"></i>Зал 1
+                <i class="fas fa-door-open me-2"></i>Зал <span th:text="${showtime.hallNumber}">1</span>
             </div>
         </div>
 
@@ -327,89 +327,55 @@
             <!-- Ряд A (VIP) -->
             <div class="seat-row" style="animation-delay: 0.1s">
                 <div class="row-label">A</div>
-                <div class="seat vip available" data-row="A" data-seat="1">1</div>
-                <div class="seat vip available" data-row="A" data-seat="2">2</div>
-                <div class="seat vip available" data-row="A" data-seat="3">3</div>
-                <div class="seat vip available" data-row="A" data-seat="4">4</div>
-                <div class="seat vip occupied" data-row="A" data-seat="5">5</div>
-                <div class="seat vip occupied" data-row="A" data-seat="6">6</div>
-                <div class="seat vip available" data-row="A" data-seat="7">7</div>
-                <div class="seat vip available" data-row="A" data-seat="8">8</div>
-                <div class="seat vip available" data-row="A" data-seat="9">9</div>
-                <div class="seat vip available" data-row="A" data-seat="10">10</div>
+                <div th:each="seatNum : ${#numbers.sequence(1, 10)}"
+                     th:class="${occupiedSeats != null and occupiedSeats.get('A' + seatNum) != null} ? 'seat vip occupied' : 'seat vip available'"
+                     th:attr="data-row='A', data-seat=${seatNum}"
+                     th:text="${seatNum}">1</div>
             </div>
 
             <!-- Ряд B (VIP) -->
             <div class="seat-row" style="animation-delay: 0.2s">
                 <div class="row-label">B</div>
-                <div class="seat vip available" data-row="B" data-seat="1">1</div>
-                <div class="seat vip available" data-row="B" data-seat="2">2</div>
-                <div class="seat vip available" data-row="B" data-seat="3">3</div>
-                <div class="seat vip occupied" data-row="B" data-seat="4">4</div>
-                <div class="seat vip occupied" data-row="B" data-seat="5">5</div>
-                <div class="seat vip available" data-row="B" data-seat="6">6</div>
-                <div class="seat vip available" data-row="B" data-seat="7">7</div>
-                <div class="seat vip available" data-row="B" data-seat="8">8</div>
-                <div class="seat vip available" data-row="B" data-seat="9">9</div>
-                <div class="seat vip available" data-row="B" data-seat="10">10</div>
+                <div th:each="seatNum : ${#numbers.sequence(1, 10)}"
+                     th:class="${occupiedSeats != null and occupiedSeats.get('B' + seatNum) != null} ? 'seat vip occupied' : 'seat vip available'"
+                     th:attr="data-row='B', data-seat=${seatNum}"
+                     th:text="${seatNum}">1</div>
             </div>
 
-            <!-- Ряды C-F (обычные) -->
-
+            <!-- Ряд C -->
             <div class="seat-row" style="animation-delay: 0.3s">
                 <div class="row-label">C</div>
-                <div class="seat available" data-row="C" data-seat="1">1</div>
-                <div class="seat available" data-row="C" data-seat="2">2</div>
-                <div class="seat available" data-row="C" data-seat="3">3</div>
-                <div class="seat available" data-row="C" data-seat="4">4</div>
-                <div class="seat available" data-row="C" data-seat="5">5</div>
-                <div class="seat available" data-row="C" data-seat="6">6</div>
-                <div class="seat available" data-row="C" data-seat="7">7</div>
-                <div class="seat available" data-row="C" data-seat="8">8</div>
-                <div class="seat available" data-row="C" data-seat="9">9</div>
-                <div class="seat available" data-row="C" data-seat="10">10</div>
+                <div th:each="seatNum : ${#numbers.sequence(1, 10)}"
+                     th:class="${occupiedSeats != null and occupiedSeats.get('C' + seatNum) != null} ? 'seat occupied' : 'seat available'"
+                     th:attr="data-row='C', data-seat=${seatNum}"
+                     th:text="${seatNum}">1</div>
             </div>
 
+            <!-- Ряд D -->
             <div class="seat-row" style="animation-delay: 0.4s">
                 <div class="row-label">D</div>
-                <div class="seat available" data-row="D" data-seat="1">1</div>
-                <div class="seat available" data-row="D" data-seat="2">2</div>
-                <div class="seat occupied" data-row="D" data-seat="3">3</div>
-                <div class="seat occupied" data-row="D" data-seat="4">4</div>
-                <div class="seat available" data-row="D" data-seat="5">5</div>
-                <div class="seat available" data-row="D" data-seat="6">6</div>
-                <div class="seat available" data-row="D" data-seat="7">7</div>
-                <div class="seat available" data-row="D" data-seat="8">8</div>
-                <div class="seat available" data-row="D" data-seat="9">9</div>
-                <div class="seat available" data-row="D" data-seat="10">10</div>
+                <div th:each="seatNum : ${#numbers.sequence(1, 10)}"
+                     th:class="${occupiedSeats != null and occupiedSeats.get('D' + seatNum) != null} ? 'seat occupied' : 'seat available'"
+                     th:attr="data-row='D', data-seat=${seatNum}"
+                     th:text="${seatNum}">1</div>
             </div>
 
+            <!-- Ряд E -->
             <div class="seat-row" style="animation-delay: 0.5s">
                 <div class="row-label">E</div>
-                <div class="seat available" data-row="E" data-seat="1">1</div>
-                <div class="seat available" data-row="E" data-seat="2">2</div>
-                <div class="seat available" data-row="E" data-seat="3">3</div>
-                <div class="seat available" data-row="E" data-seat="4">4</div>
-                <div class="seat available" data-row="E" data-seat="5">5</div>
-                <div class="seat available" data-row="E" data-seat="6">6</div>
-                <div class="seat available" data-row="E" data-seat="7">7</div>
-                <div class="seat available" data-row="E" data-seat="8">8</div>
-                <div class="seat available" data-row="E" data-seat="9">9</div>
-                <div class="seat available" data-row="E" data-seat="10">10</div>
+                <div th:each="seatNum : ${#numbers.sequence(1, 10)}"
+                     th:class="${occupiedSeats != null and occupiedSeats.get('E' + seatNum) != null} ? 'seat occupied' : 'seat available'"
+                     th:attr="data-row='E', data-seat=${seatNum}"
+                     th:text="${seatNum}">1</div>
             </div>
 
+            <!-- Ряд F -->
             <div class="seat-row" style="animation-delay: 0.6s">
                 <div class="row-label">F</div>
-                <div class="seat available" data-row="F" data-seat="1">1</div>
-                <div class="seat available" data-row="F" data-seat="2">2</div>
-                <div class="seat available" data-row="F" data-seat="3">3</div>
-                <div class="seat available" data-row="F" data-seat="4">4</div>
-                <div class="seat available" data-row="F" data-seat="5">5</div>
-                <div class="seat available" data-row="F" data-seat="6">6</div>
-                <div class="seat available" data-row="F" data-seat="7">7</div>
-                <div class="seat available" data-row="F" data-seat="8">8</div>
-                <div class="seat available" data-row="F" data-seat="9">9</div>
-                <div class="seat available" data-row="F" data-seat="10">10</div>
+                <div th:each="seatNum : ${#numbers.sequence(1, 10)}"
+                     th:class="${occupiedSeats != null and occupiedSeats.get('F' + seatNum) != null} ? 'seat occupied' : 'seat available'"
+                     th:attr="data-row='F', data-seat=${seatNum}"
+                     th:text="${seatNum}">1</div>
             </div>
         </div>
 
@@ -461,6 +427,7 @@
         const REGULAR_PRICE = 500;
         const VIP_PRICE = 750;
         const MODE = /*[[${mode}]]*/ 'purchase'; // 'purchase' или 'booking'
+        const OCCUPIED_SEATS = /*[[${occupiedSeats}]]*/ {}; // Карта занятых мест
         
         // Устанавливаем текст кнопки в зависимости от режима
         document.addEventListener('DOMContentLoaded', function() {
@@ -475,8 +442,26 @@
         });
         /*]]>*/
 
+        // Инициализация занятых мест
+        if (OCCUPIED_SEATS) {
+            Object.keys(OCCUPIED_SEATS).forEach(seatKey => {
+                const row = seatKey[0];
+                const seatNum = seatKey.substring(1);
+                const seatElement = document.querySelector(`[data-row="${row}"][data-seat="${seatNum}"]`);
+                if (seatElement) {
+                    seatElement.classList.remove('available');
+                    seatElement.classList.add('occupied');
+                }
+            });
+        }
+
         document.querySelectorAll('.seat.available').forEach(seat => {
             seat.addEventListener('click', function() {
+                // Проверяем, не занято ли место
+                if (this.classList.contains('occupied')) {
+                    return; // Нельзя выбрать занятое место
+                }
+                
                 const row = this.dataset.row;
                 const seatNum = this.dataset.seat;
                 const seatId = `${row}${seatNum}`;
@@ -580,10 +565,28 @@
                         // Звук успешной покупки! 💰
                         if (window.soundManager) window.soundManager.playPurchase();
                         
+                        // Обновляем статус мест на странице
+                        seatsArray.forEach(seatId => {
+                            const row = seatId[0];
+                            const seatNum = seatId.substring(1);
+                            const seatElement = document.querySelector(`[data-row="${row}"][data-seat="${seatNum}"]`);
+                            if (seatElement) {
+                                seatElement.classList.remove('available', 'selected');
+                                seatElement.classList.add('occupied');
+                            }
+                        });
+                        
+                        // Очищаем выбранные места
+                        selectedSeats.clear();
+                        updateSummary();
+                        
                         // Для покупки - сразу переход на оплату
                         setTimeout(() => {
                             if (confirm('✅ Билеты успешно куплены!\n\nМеста: ' + seatsArray.join(', ') + '\n\nПерейти к истории билетов?')) {
                                 window.location.href = result.redirect || '/booking/history?purchase=true';
+                            } else {
+                                // Обновляем страницу, чтобы показать актуальные данные
+                                window.location.reload();
                             }
                         }, 500);
                     } else {
@@ -624,9 +627,28 @@
                         // Звук успешного бронирования
                         if (window.soundManager) window.soundManager.playSuccess();
                         
+                        // Обновляем статус мест на странице
+                        seatsArray.forEach(seatId => {
+                            const row = seatId[0];
+                            const seatNum = seatId.substring(1);
+                            const seatElement = document.querySelector(`[data-row="${row}"][data-seat="${seatNum}"]`);
+                            if (seatElement) {
+                                seatElement.classList.remove('available', 'selected');
+                                seatElement.classList.add('occupied');
+                            }
+                        });
+                        
+                        // Очищаем выбранные места
+                        selectedSeats.clear();
+                        updateSummary();
+                        
                         setTimeout(() => {
-                            alert('✅ ' + result.message + '\n\nМеста: ' + seatsArray.join(', ') + '\n\nПерейдите в профиль для оплаты!');
+                            if (confirm('✅ ' + result.message + '\n\nМеста: ' + seatsArray.join(', ') + '\n\nПерейти в профиль для оплаты?')) {
                             window.location.href = result.redirect || '/booking/history';
+                            } else {
+                                // Обновляем страницу, чтобы показать актуальные данные
+                                window.location.reload();
+                            }
                         }, 500);
                     } else {
                         // Звук ошибки
@@ -647,4 +669,6 @@
     </script>
 </body>
 </html>
+
+
 

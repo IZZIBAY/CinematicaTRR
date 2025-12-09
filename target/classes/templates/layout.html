@@ -26,17 +26,41 @@
                     <li class="nav-item">
                         <a class="nav-link" href="/movies">Фильмы</a>
                     </li>
+                    <li class="nav-item" th:if="${#authentication.isAuthenticated() and #authorization.expression('hasRole(''ROLE_ADMIN'')')}">
+                        <a class="nav-link" href="/admin/dashboard">
+                            <i class="fas fa-tachometer-alt me-1"></i>Админ панель
+                        </a>
+                    </li>
                 </ul>
                 <ul class="navbar-nav">
                     <div th:if="${#authentication.isAuthenticated()}">
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
-                                <i class="fas fa-user me-1"></i>
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" style="gap: 8px;">
+                                <img th:src="${#authentication.principal.profileImage != null ? (#strings.startsWith(#authentication.principal.profileImage,'http') ? #authentication.principal.profileImage : (#authentication.principal.profileImage.startsWith('/uploads/') ? #authentication.principal.profileImage : '/uploads/' + #authentication.principal.profileImage)) : '/images/avatar2.jpg'}" 
+                                     alt="Аватар" 
+                                     style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.3);">
                                 <span th:text="${#authentication.name}">Пользователь</span>
                             </a>
                             <ul class="dropdown-menu">
                                 <li><a class="dropdown-item" href="/profile">Профиль</a></li>
+                                <li><a class="dropdown-item" href="/favorites">
+                                    <i class="fas fa-heart me-2" style="color: #f5576c;"></i>Избранное
+                                </a></li>
+                                <li><a class="dropdown-item" href="/recommendations">
+                                    <i class="fas fa-magic me-2" style="color: #667eea;"></i>Рекомендации
+                                </a></li>
                                 <li><a class="dropdown-item" href="/booking/history">Мои билеты</a></li>
+                                <li><a class="dropdown-item" href="/profile/top-up">
+                                    <i class="fas fa-wallet me-2" style="color: #4ade80;"></i>Пополнить баланс
+                                </a></li>
+                                <li th:if="${#authentication.isAuthenticated() and #authorization.expression('hasRole(''ROLE_ADMIN'')')}">
+                                    <hr class="dropdown-divider">
+                                </li>
+                                <li th:if="${#authentication.isAuthenticated() and #authorization.expression('hasRole(''ROLE_ADMIN'')')}">
+                                    <a class="dropdown-item" href="/admin/dashboard" style="color: #ffc107;">
+                                        <i class="fas fa-tachometer-alt me-2"></i>Админ панель
+                                    </a>
+                                </li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item" href="/logout">Выйти</a></li>
                             </ul>
@@ -84,3 +108,5 @@
     <script src="/js/main.js"></script>
 </body>
 </html>
+
+

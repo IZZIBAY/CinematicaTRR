@@ -79,4 +79,9 @@ public class UserService {
     public User updateProfile(User user) {
         return userRepository.save(user);
     }
+    
+    // Получить PasswordEncoder для использования в контроллерах
+    public PasswordEncoder getPasswordEncoder() {
+        return passwordEncoder;
+    }
 }

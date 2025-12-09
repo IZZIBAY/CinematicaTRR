@@ -34,10 +34,13 @@
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
                             <i class="fas fa-user me-1"></i>
-                            <span th:text="${#authentication.name}">Администратор</span>
+                            <span th:text="${#authentication != null ? #authentication.name : 'Администратор'}">Администратор</span>
                         </a>
                         <ul class="dropdown-menu">
                             <li><a class="dropdown-item" href="/profile">Профиль</a></li>
+                            <li><a class="dropdown-item" href="/admin/change-password">
+                                <i class="fas fa-key me-1"></i>Сменить пароль
+                            </a></li>
                             <li><a class="dropdown-item" href="/booking/history">Мои билеты</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item" href="/logout">Выйти</a></li>
@@ -52,9 +55,34 @@
     <div class="container mt-5">
         <div class="row">
             <div class="col-12">
+                <div class="mb-4" th:if="${param.seeded != null or param.cleared != null or param.reset != null or param.error != null or param.passwordChanged != null}">
+                    <div th:if="${param.seeded != null}" class="alert alert-success d-flex align-items-center gap-2 mb-2" role="alert">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Тестовые данные успешно созданы!</span>
+                    </div>
+                    <div th:if="${param.cleared != null}" class="alert alert-warning d-flex align-items-center gap-2 mb-2" role="alert">
+                        <i class="fas fa-broom"></i>
+                        <span>Данные очищены. Теперь можно создать новые тестовые данные.</span>
+                    </div>
+                    <div th:if="${param.reset != null}" class="alert alert-info d-flex align-items-center gap-2 mb-2" role="alert">
+                        <i class="fas fa-sync-alt"></i>
+                        <span>Данные сброшены и пересозданы заново.</span>
+                    </div>
+                    <div th:if="${param.passwordChanged != null}" class="alert alert-success d-flex align-items-center gap-2 mb-2" role="alert">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Пароль успешно изменен!</span>
+                    </div>
+                    <div th:if="${param.error != null}" class="alert alert-danger d-flex align-items-center gap-2 mb-0" role="alert">
+                        <i class="fas fa-triangle-exclamation"></i>
+                        <span>Произошла ошибка при сбросе. Попробуйте еще раз позже.</span>
+                    </div>
+                </div>
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <h1><i class="fas fa-tachometer-alt me-2"></i>Админ панель</h1>
                     <div class="btn-group">
+                        <a href="/admin/users" class="btn btn-info">
+                            <i class="fas fa-users me-1"></i>Управление пользователями
+                        </a>
                         <a href="/admin/init-data" class="btn btn-success">
                             <i class="fas fa-database me-1"></i>Создать тестовые данные
                         </a>
@@ -98,7 +126,7 @@
                             <div class="card-body">
                                 <div class="d-flex justify-content-between">
                                     <div>
-                                        <h4 class="card-title">0</h4>
+                                        <h4 class="card-title" th:text="${activeBookingsCount}">0</h4>
                                         <p class="card-text">Активных броней</p>
                                     </div>
                                     <div class="align-self-center">
@@ -113,7 +141,7 @@
                             <div class="card-body">
                                 <div class="d-flex justify-content-between">
                                     <div>
-                                        <h4 class="card-title">0</h4>
+                                        <h4 class="card-title" th:text="${soldTicketsCount}">0</h4>
                                         <p class="card-text">Проданных билетов</p>
                                     </div>
                                     <div class="align-self-center">
@@ -130,7 +158,19 @@
                     <div class="col-12">
                         <h3><i class="fas fa-bolt me-2"></i>Быстрые действия</h3>
                         <div class="row">
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-3 mb-3">
+                                <div class="card h-100">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-users fa-3x text-info mb-3"></i>
+                                        <h5 class="card-title">Пользователи</h5>
+                                        <p class="card-text">Управление пользователями, блокировка/разблокировка</p>
+                                        <a href="/admin/users" class="btn btn-info">
+                                            <i class="fas fa-users me-1"></i>Управлять
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
                                 <div class="card h-100">
                                     <div class="card-body text-center">
                                         <i class="fas fa-plus-circle fa-3x text-primary mb-3"></i>
@@ -142,7 +182,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-3 mb-3">
                                 <div class="card h-100">
                                     <div class="card-body text-center">
                                         <i class="fas fa-list fa-3x text-success mb-3"></i>
@@ -154,7 +194,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-3 mb-3">
                                 <div class="card h-100">
                                     <div class="card-body text-center">
                                         <i class="fas fa-database fa-3x text-warning mb-3"></i>
@@ -179,7 +219,7 @@
                                 <div th:if="${movies != null and !movies.empty}">
                                     <div class="table-responsive">
                                         <table class="table table-hover">
-                                            <thead>
+                                            <thead class="table-dark">
                                                 <tr>
                                                     <th>Постер</th>
                                                     <th>Название</th>
@@ -192,31 +232,35 @@
                                             <tbody>
                                                 <tr th:each="movie : ${movies}">
                                                     <td>
-                                                        <img th:src="${movie.posterUrl != null ? movie.posterUrl : '/images/default-poster.jpg'}" 
+                                                        <img th:src="${#strings.isEmpty(movie.posterUrl) ? '/images/topgun.jpg' : (movie.posterUrl.startsWith('http') ? movie.posterUrl : (movie.posterUrl.startsWith('/uploads/') ? movie.posterUrl : '/uploads/' + movie.posterUrl))}" 
                                                              th:alt="${movie.title}" 
                                                              style="width: 50px; height: 70px; object-fit: cover;" 
-                                                             class="rounded">
+                                                             class="rounded"
+                                                             onerror="this.onerror=null; this.src='/images/topgun.jpg';">
                                                     </td>
                                                     <td>
-                                                        <strong th:text="${movie.title}">Название</strong>
+                                                        <strong class="text-dark" th:text="${movie.title}">Название</strong>
                                                         <br>
-                                                        <small class="text-muted" th:text="${movie.director}">Режиссер</small>
+                                                        <small class="text-secondary" th:text="${movie.director}">Режиссер</small>
                                                     </td>
-                                                    <td th:text="${movie.genre}">Жанр</td>
+                                                    <td class="text-dark" th:text="${movie.genre}">Жанр</td>
                                                     <td>
                                                         <span th:class="'badge ' + (${movie.status.name()} == 'NOW_SHOWING' ? 'bg-success' : 'bg-warning')" 
                                                               th:text="${movie.status.name() == 'NOW_SHOWING' ? 'В прокате' : 'Скоро'}">Статус</span>
                                                     </td>
-                                                    <td th:text="'₽' + ${movie.ticketPrice}">Цена</td>
+                                                    <td class="text-dark fw-bold" th:text="${movie.ticketPrice} + ' сом'">Цена</td>
                                                     <td>
                                                         <div class="btn-group btn-group-sm">
-                                                            <a th:href="@{/movies/{id}(id=${movie.id})}" class="btn btn-outline-primary">
+                                                            <a th:href="@{/movies/{id}(id=${movie.id})}" class="btn btn-outline-primary" title="Просмотр">
                                                                 <i class="fas fa-eye"></i>
                                                             </a>
-                                                            <a href="#" class="btn btn-outline-warning">
+                                                            <a th:href="@{/admin/movies/{id}/details(id=${movie.id})}" class="btn btn-outline-info" title="Детали (брони и билеты)">
+                                                                <i class="fas fa-info-circle"></i>
+                                                            </a>
+                                                            <a href="#" class="btn btn-outline-warning" title="Редактировать">
                                                                 <i class="fas fa-edit"></i>
                                                             </a>
-                                                            <a href="#" class="btn btn-outline-danger">
+                                                            <a href="#" class="btn btn-outline-danger" title="Удалить">
                                                                 <i class="fas fa-trash"></i>
                                                             </a>
                                                         </div>
@@ -268,4 +312,3 @@
     <script src="/js/main.js"></script>
 </body>
 </html>
-

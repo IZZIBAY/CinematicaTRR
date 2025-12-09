@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление пользователями - Админ панель</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-film me-2"></i>Cinetamica
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Главная</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/movies">Фильмы</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/admin/dashboard">Админ панель</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user me-1"></i>
+                            <span th:text="${#authentication != null ? #authentication.name : 'Администратор'}">Администратор</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/profile">Профиль</a></li>
+                            <li><a class="dropdown-item" href="/booking/history">Мои билеты</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="/logout">Выйти</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Контент -->
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1><i class="fas fa-users me-2"></i>Управление пользователями</h1>
+                    <a href="/admin/dashboard" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Назад к панели
+                    </a>
+                </div>
+
+                <!-- Сообщения об успехе -->
+                <div th:if="${param.success != null}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>Статус пользователя успешно изменен!
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${param.passwordReset != null}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>Пароль пользователя успешно сброшен!
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Таблица пользователей -->
+                <div class="card">
+                    <div class="card-body">
+                        <div th:if="${users != null and !users.empty}">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Имя пользователя</th>
+                                            <th>Email</th>
+                                            <th>Имя</th>
+                                            <th>Фамилия</th>
+                                            <th>Роль</th>
+                                            <th>Баланс</th>
+                                            <th>Статус</th>
+                                            <th>Дата регистрации</th>
+                                            <th>Действия</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="user : ${users}">
+                                            <td th:text="${user.id}">1</td>
+                                            <td>
+                                                <strong th:text="${user.username}">username</strong>
+                                            </td>
+                                            <td th:text="${user.email}">email@example.com</td>
+                                            <td th:text="${user.firstName}">Имя</td>
+                                            <td th:text="${user.lastName}">Фамилия</td>
+                                            <td>
+                                                <span th:class="'badge ' + (${user.role.name()} == 'ADMIN' ? 'bg-danger' : 'bg-primary')" 
+                                                      th:text="${user.role.name()}">USER</span>
+                                            </td>
+                                            <td th:text="${#numbers.formatDecimal(user.balance, 0, 2)} + ' сом'">5000.00 сом</td>
+                                            <td>
+                                                <span th:if="${user.accountLocked != null and user.accountLocked}" 
+                                                      class="badge bg-danger">
+                                                    <i class="fas fa-lock me-1"></i>Заблокирован
+                                                </span>
+                                                <span th:if="${user.accountLocked == null or !user.accountLocked}" 
+                                                      class="badge bg-success">
+                                                    <i class="fas fa-check-circle me-1"></i>Активен
+                                                </span>
+                                            </td>
+                                            <td th:text="${#temporals.format(user.createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2024 12:00</td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm" role="group">
+                                                    <a th:href="@{/admin/users/{id}/reset-password(id=${user.id})}" 
+                                                       class="btn btn-outline-warning"
+                                                       title="Сбросить пароль">
+                                                        <i class="fas fa-key"></i>
+                                                    </a>
+                                                    <form th:action="@{/admin/users/{id}/toggle-lock(id=${user.id})}" 
+                                                          method="post" 
+                                                          style="display: inline;">
+                                                        <button type="submit" 
+                                                                th:class="'btn btn-sm ' + (${user.accountLocked != null and user.accountLocked} ? 'btn-success' : 'btn-danger')"
+                                                                th:title="${user.accountLocked != null and user.accountLocked} ? 'Разблокировать' : 'Заблокировать'">
+                                                            <i th:class="'fas ' + (${user.accountLocked != null and user.accountLocked} ? 'fa-unlock' : 'fa-lock')"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div th:if="${users == null or users.empty}">
+                            <div class="text-center py-4">
+                                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                                <h5>Нет пользователей</h5>
+                                <p class="text-muted">Пользователи будут отображаться здесь после регистрации</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Футер -->
+    <footer class="bg-dark text-light py-4 mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-film me-2"></i>Cinetamica</h5>
+                    <p>Ваш домашний кинотеатр для незабываемых впечатлений</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p>&copy; 2024 Cinetamica. Все права защищены.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/main.js"></script>
+</body>
+</html>
+
